@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned dependencies
+        run: python tasks.py install
+
+      - name: Run linter (ruff)
+        run: python tasks.py lint
+
+      - name: Run unit and integration tests
+        run: python tasks.py test
+
+      - name: Run offline synthetic demo & eval stub
+        run: |
+          python tasks.py demo
+          python tasks.py eval
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose configuration
+        run: docker compose config
+
+      - name: Start API container and verify /docs returns HTTP 200
+        run: |
+          docker compose up -d --build
+          trap 'docker compose logs; docker compose down' EXIT
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/docs || true)
+            if [ "$code" = "200" ]; then
+              echo "API /docs returned HTTP 200"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Timed out waiting for http://localhost:8000/docs (last status: $code)"
+          exit 1

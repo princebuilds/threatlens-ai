@@ -1,0 +1,14 @@
+# Run on an ISOLATED cloud VPS (not your home network / laptop). Commands/paths verified against docs.cowrie.org Docker page.
+# Put real SSH admin on a different port (e.g. 22222) and firewall it to YOUR IP before exposing 22/23.
+services:
+  cowrie:
+    image: cowrie/cowrie:latest
+    restart: unless-stopped
+    environment:
+      - COWRIE_TELNET_ENABLED=yes
+    ports:
+      - "22:2222"      # attackers hit 22 -> Cowrie SSH (2222 inside container)
+      - "23:2223"      # Telnet (typical IoT botnet vector)
+    volumes:
+      - ./cowrie-log:/cowrie/cowrie-git/var/log/cowrie            # cowrie.json lives here
+      - ./cowrie-downloads:/cowrie/cowrie-git/var/lib/cowrie/downloads   # captured payloads: NEVER execute, never commit

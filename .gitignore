@@ -1,0 +1,10 @@
+__pycache__/
+*.db
+*.joblib
+cowrie-log/
+cowrie-downloads/
+.env
+models/
+.venv/
+.pytest_cache/
+.ruff_cache/

@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+pydantic>=2
+requests
+stix2
+pandas
+scikit-learn
+joblib
+pytest
+httpx

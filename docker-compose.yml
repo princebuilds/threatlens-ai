@@ -1,0 +1,19 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      TL_DB: /data/threatlens.db
+      TL_ENRICH_DB: /data/enrich_cache.db
+      TL_LLM_MODEL: ${TL_LLM_MODEL:-gpt-4o-mini}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ABUSEIPDB_API_KEY: ${ABUSEIPDB_API_KEY:-}
+    volumes:
+      - threatlens_data:/data
+    restart: unless-stopped
+
+volumes:
+  threatlens_data:

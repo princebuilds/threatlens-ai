@@ -1,0 +1,2 @@
+# Dev/lint dependencies (MIT licence; required by Phase P0 lint & quality rules)
+ruff==0.17.6
