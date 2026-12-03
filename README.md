@@ -25,13 +25,15 @@ Additional commands:
 - `python tasks.py eval` (or `make eval`) — evaluation stub (full `eval/` harness scheduled for Phase P3).
 - `cp .env.example .env` then `docker compose up -d && curl -s localhost:8000/docs` (or `make up` / `make down`) — containerized API on port `8000` with persistent SQLite volume. *(Local Docker run is `UNVERIFIED` on a host without Docker Desktop; verified in `.github/workflows/ci.yml` on push.)*
 
-## Status (Honest Baseline — Phase P0)
+## Status (Honest Baseline — Phase P1)
 
 | Component | Status in this repo |
 |---|---|
 | Build, pinned deps (`requirements.lock`), `tasks.py`, `Makefile`, `ruff` | Implemented and verified locally (Phase P0) |
 | `Dockerfile`, `docker-compose.yml`, `.env.example` | Added in Phase P0; **UNVERIFIED locally** (Docker not installed here); smoke-tested in GitHub Actions CI |
 | GitHub Actions CI (`.github/workflows/ci.yml`) | Added in Phase P0; runs on push/PR to `main`/`master` (pending remote push) |
+| Ingestion hardening, SQLite WAL + indexes + migrations, rejection audit (`GET /ingest/rejections`) | Implemented and verified on SYNTHETIC/test inputs (Phase P1) |
+| Standalone Cowrie shipper (`shipper/threatlens_shipper.py`) | Implemented and verified against a local fake HTTP server + `--dry-run` (Phase P1) |
 | Cowrie adapter, sessions, 5 session rules + IP brute-force rule | Implemented, unit-tested (SYNTHETIC data) |
 | Campaign correlation (union-find on sha256 / URL / command fingerprint) | Implemented, unit-tested (SYNTHETIC data) |
 | Deterministic risk score | Implemented, tested |
@@ -47,12 +49,22 @@ Additional commands:
 
 Copy `.env.example` to `.env`. All keys are optional (`TL_DB`, `TL_ENRICH_DB`, `TL_LLM_MODEL`, `OPENAI_API_KEY`, `ABUSEIPDB_API_KEY`). Without API keys, enrichment reports `no_api_key` and incident narratives use `deterministic_fallback`.
 
-## Honeypot (Isolated VPS Only)
+## Honeypot & Sensor Shipper (Isolated VPS Only)
 
 ```bash
 docker compose -f docker-compose.cowrie.yml up -d
 ```
 
 Real logs appear in `./cowrie-log/cowrie.json`. Never execute captured files. Never commit logs or credentials.
+
+To stream logs from a sensor host (`stdlib` + `requests` only):
+```powershell
+python shipper/threatlens_shipper.py --file ./cowrie-log/cowrie.json --url http://localhost:8000 --key YOUR_KEY --follow
+```
+
+Dry-run on the bundled `SYNTHETIC` fixture:
+```powershell
+.\.venv\Scripts\python.exe shipper/threatlens_shipper.py --file tests/data/synthetic_cowrie.jsonl --url http://localhost:8000 --key TEST --dry-run
+```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/SOURCES.md](docs/SOURCES.md).

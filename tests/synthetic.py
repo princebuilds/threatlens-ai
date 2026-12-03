@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 PAYLOAD = hashlib.sha256(b"synthetic-payload-v1").hexdigest()
 EMPTY = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-T0 = datetime(2027, 1, 20, 10, 0, tzinfo=timezone.utc)
+T0 = datetime(2026, 1, 20, 10, 0, tzinfo=timezone.utc)
 
 
 def _l(sess, ip, t, eventid, **kw):
