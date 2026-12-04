@@ -27,7 +27,7 @@ from .ingest_cowrie import (
     DEFAULT_MAX_LINE_BYTES,
     parse_line_detailed,
 )
-from .llm_guard import OpenAIChat
+from .llm_guard import LLMBudgetGuard, build_llm_from_env, get_provider_config_from_env
 from .pipeline import run_pipeline
 from .schemas import NormalizedEvent
 from .stix_export import incident_to_stix
@@ -37,11 +37,8 @@ DB = os.getenv("TL_DB", "threatlens.db")
 _db = init_db(DB)
 _db_lock = threading.RLock()
 enricher = AbuseIPDB(os.getenv("TL_ENRICH_DB", "enrich_cache.db"))
-llm = (
-    OpenAIChat(os.getenv("TL_LLM_MODEL", "gpt-4o-mini"), os.environ["OPENAI_API_KEY"])
-    if os.getenv("OPENAI_API_KEY")
-    else None
-)
+llm_guard = LLMBudgetGuard(os.getenv("TL_LLM_CACHE_DB", "llm_cache.db"))
+llm = build_llm_from_env()
 
 MAX_INGEST_BYTES = int(os.getenv("TL_MAX_INGEST_BYTES", str(5 * 1024 * 1024)))
 MAX_LINE_BYTES = int(os.getenv("TL_MAX_LINE_BYTES", str(DEFAULT_MAX_LINE_BYTES)))
@@ -199,7 +196,7 @@ def _incidents():
             r[0]: r[1] for r in _db.execute("SELECT incident_id, decision FROM reviews").fetchall()
         }
         evs = _events()
-    return run_pipeline(evs, enricher, llm, rev)
+    return run_pipeline(evs, enricher, llm, rev, llm_guard=llm_guard)
 
 
 def _record_rejection(sensor_id: str, reason: str, raw_ref: Optional[str], preview: str) -> None:
@@ -269,6 +266,38 @@ async def _iter_bounded_lines(
 @app.get("/healthz")
 def healthz():
     return {"ok": True}
+
+
+@app.get("/llm/status")
+def llm_status():
+    provider, key_configured, model = get_provider_config_from_env()
+    return llm_guard.status(
+        provider=provider,
+        key_configured=key_configured,
+        model=model,
+    )
+
+
+@app.get("/security/injection-report")
+def security_injection_report():
+    default_path = Path(__file__).resolve().parent.parent / "reports" / "e5_injection.json"
+    report_path = Path(os.getenv("TL_INJECTION_REPORT_PATH", str(default_path)))
+    if not report_path.is_file():
+        return {
+            "available": False,
+            "reason": "Injection report not generated yet. Run python tasks.py eval-llm.",
+        }
+    try:
+        summary = json.loads(report_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {
+            "available": False,
+            "reason": "Injection report file is unreadable or invalid JSON.",
+        }
+    return {
+        "available": True,
+        "summary": summary,
+    }
 
 
 @app.get("/evaluation")

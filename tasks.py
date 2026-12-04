@@ -51,6 +51,13 @@ def cmd_eval() -> int:
     return eval_main([])
 
 
+def cmd_eval_llm() -> int:
+    rc = _run([sys.executable, "-m", "eval.e5_injection"])
+    if rc != 0:
+        return rc
+    return _run([sys.executable, "-m", "eval.e4_faithfulness", "--regenerate-template"])
+
+
 def cmd_demo() -> int:
     from app.ingest_cowrie import parse_text
     from app.pipeline import run_pipeline
@@ -189,6 +196,7 @@ TARGETS = {
     "lint": cmd_lint,
     "test": cmd_test,
     "eval": cmd_eval,
+    "eval-llm": cmd_eval_llm,
     "demo": cmd_demo,
     "screenshots": cmd_screenshots,
     "up": cmd_up,

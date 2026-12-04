@@ -10,7 +10,7 @@ from .scoring import risk
 from .sessions import build_sessions
 
 
-def run_pipeline(events, enricher=None, llm=None, reviews=None) -> list[dict]:
+def run_pipeline(events, enricher=None, llm=None, reviews=None, llm_guard=None) -> list[dict]:
     reviews = reviews or {}
     sessions = build_sessions(events)
     by_id = {s.session_id: s for s in sessions}
@@ -67,7 +67,7 @@ def run_pipeline(events, enricher=None, llm=None, reviews=None) -> list[dict]:
                 "enrichment": enr,
                 "flags": ctx["flags"],
                 "risk": risk(my_hits, len(ss), max(scores) if scores else None),
-                "report": generate_report(ctx, llm),
+                "report": generate_report(ctx, llm, guard=llm_guard),
                 "review": reviews.get(inc_id, "pending"),
             }
         )

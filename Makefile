@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: install lint test eval demo up down
+.PHONY: install lint test eval eval-llm demo up down
 
 install:
 	$(PYTHON) tasks.py install
@@ -13,6 +13,9 @@ test:
 
 eval:
 	$(PYTHON) tasks.py eval
+
+eval-llm:
+	$(PYTHON) tasks.py eval-llm
 
 demo:
 	$(PYTHON) tasks.py demo
