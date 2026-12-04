@@ -1,0 +1,6 @@
+{
+  "data_mode": "REAL",
+  "files": {},
+  "note": "No real honeypot logs collected yet. Place frozen real Cowrie JSONL and human labels here; never mix with SYNTHETIC.",
+  "status": "absent"
+}

@@ -46,11 +46,9 @@ def cmd_test() -> int:
 
 
 def cmd_eval() -> int:
-    print(
-        "EVAL STATUS: Phase P3 evaluation harness (eval/) is not implemented yet. "
-        "No metrics generated (0 fabricated numbers)."
-    )
-    return 0
+    from eval.run_eval import main as eval_main
+
+    return eval_main([])
 
 
 def cmd_demo() -> int:

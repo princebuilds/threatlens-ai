@@ -1,0 +1,22 @@
+{
+  "data_mode": "SYNTHETIC",
+  "event_lines": 314,
+  "files": {
+    "events": {
+      "path": "eval/datasets/synthetic_eval.jsonl",
+      "sha256": "ed54c5001281783467d8ccd42d3ead361daf4508eefc523959df809c39e6e2ee"
+    },
+    "labels_annotator_1": {
+      "path": "eval/datasets/synthetic_labels_a1.jsonl",
+      "sha256": "ad63b4f6d79d15df76f9c84bc0988ab4a2dc26a02a9bdfeea6cbcfffd714c395"
+    },
+    "labels_annotator_2": {
+      "path": "eval/datasets/synthetic_labels_a2.jsonl",
+      "sha256": "e90efa21e76ef002142f1a8be79cf7e4a7dea5bf645f4d2aee74ac28254cadfb"
+    }
+  },
+  "frozen_date": "2026-12-04",
+  "seed": 202703,
+  "session_count": 60,
+  "stamp": "SYNTHETIC - tests code, not detection quality"
+}

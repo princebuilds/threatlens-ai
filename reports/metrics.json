@@ -1,0 +1,869 @@
+{
+  "commit_hash": "def771a",
+  "data_mode": "SYNTHETIC",
+  "dataset_hashes": {
+    "events": "ed54c5001281783467d8ccd42d3ead361daf4508eefc523959df809c39e6e2ee",
+    "labels_annotator_1": "ad63b4f6d79d15df76f9c84bc0988ab4a2dc26a02a9bdfeea6cbcfffd714c395",
+    "labels_annotator_2": "e90efa21e76ef002142f1a8be79cf7e4a7dea5bf645f4d2aee74ac28254cadfb"
+  },
+  "date": "2026-12-04",
+  "e2_rules": {
+    "annotator_agreement": {
+      "cohen_kappa": 0.9369,
+      "n": 60,
+      "raw_agreement": 0.95
+    },
+    "baselines": {
+      "majority_class": {
+        "accuracy": {
+          "ci_high": 0.3544,
+          "ci_low": 0.1444,
+          "k": 14,
+          "n": 60,
+          "rate": 0.2333
+        },
+        "confusion_matrix": {
+          "brute_force": {
+            "brute_force": 0,
+            "other": 0,
+            "payload_drop": 0,
+            "recon": 14,
+            "scan_only": 0
+          },
+          "other": {
+            "brute_force": 0,
+            "other": 0,
+            "payload_drop": 0,
+            "recon": 8,
+            "scan_only": 0
+          },
+          "payload_drop": {
+            "brute_force": 0,
+            "other": 0,
+            "payload_drop": 0,
+            "recon": 14,
+            "scan_only": 0
+          },
+          "recon": {
+            "brute_force": 0,
+            "other": 0,
+            "payload_drop": 0,
+            "recon": 14,
+            "scan_only": 0
+          },
+          "scan_only": {
+            "brute_force": 0,
+            "other": 0,
+            "payload_drop": 0,
+            "recon": 10,
+            "scan_only": 0
+          }
+        },
+        "macro_f1": 0.0757,
+        "majority_label": "recon",
+        "n": 60,
+        "per_class": {
+          "brute_force": {
+            "f1": 0.0,
+            "fn": 14,
+            "fp": 0,
+            "precision": {
+              "ci_high": 0.0,
+              "ci_low": 0.0,
+              "k": 0,
+              "n": 0,
+              "rate": 0.0
+            },
+            "recall": {
+              "ci_high": 0.2153,
+              "ci_low": 0.0,
+              "k": 0,
+              "n": 14,
+              "rate": 0.0
+            },
+            "support": 14,
+            "tp": 0
+          },
+          "other": {
+            "f1": 0.0,
+            "fn": 8,
+            "fp": 0,
+            "precision": {
+              "ci_high": 0.0,
+              "ci_low": 0.0,
+              "k": 0,
+              "n": 0,
+              "rate": 0.0
+            },
+            "recall": {
+              "ci_high": 0.3244,
+              "ci_low": 0.0,
+              "k": 0,
+              "n": 8,
+              "rate": 0.0
+            },
+            "support": 8,
+            "tp": 0
+          },
+          "payload_drop": {
+            "f1": 0.0,
+            "fn": 14,
+            "fp": 0,
+            "precision": {
+              "ci_high": 0.0,
+              "ci_low": 0.0,
+              "k": 0,
+              "n": 0,
+              "rate": 0.0
+            },
+            "recall": {
+              "ci_high": 0.2153,
+              "ci_low": 0.0,
+              "k": 0,
+              "n": 14,
+              "rate": 0.0
+            },
+            "support": 14,
+            "tp": 0
+          },
+          "recon": {
+            "f1": 0.3783,
+            "fn": 0,
+            "fp": 46,
+            "precision": {
+              "ci_high": 0.3544,
+              "ci_low": 0.1444,
+              "k": 14,
+              "n": 60,
+              "rate": 0.2333
+            },
+            "recall": {
+              "ci_high": 1.0,
+              "ci_low": 0.7847,
+              "k": 14,
+              "n": 14,
+              "rate": 1.0
+            },
+            "support": 14,
+            "tp": 14
+          },
+          "scan_only": {
+            "f1": 0.0,
+            "fn": 10,
+            "fp": 0,
+            "precision": {
+              "ci_high": 0.0,
+              "ci_low": 0.0,
+              "k": 0,
+              "n": 0,
+              "rate": 0.0
+            },
+            "recall": {
+              "ci_high": 0.2775,
+              "ci_low": 0.0,
+              "k": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "support": 10,
+            "tp": 0
+          }
+        }
+      },
+      "simple_keyword_rule": {
+        "accuracy": {
+          "ci_high": 0.559,
+          "ci_low": 0.3157,
+          "k": 26,
+          "n": 60,
+          "rate": 0.4333
+        },
+        "confusion_matrix": {
+          "brute_force": {
+            "brute_force": 12,
+            "other": 2,
+            "payload_drop": 0,
+            "recon": 0,
+            "scan_only": 0
+          },
+          "other": {
+            "brute_force": 0,
+            "other": 8,
+            "payload_drop": 0,
+            "recon": 0,
+            "scan_only": 0
+          },
+          "payload_drop": {
+            "brute_force": 4,
+            "other": 4,
+            "payload_drop": 6,
+            "recon": 0,
+            "scan_only": 0
+          },
+          "recon": {
+            "brute_force": 0,
+            "other": 12,
+            "payload_drop": 2,
+            "recon": 0,
+            "scan_only": 0
+          },
+          "scan_only": {
+            "brute_force": 0,
+            "other": 10,
+            "payload_drop": 0,
+            "recon": 0,
+            "scan_only": 0
+          }
+        },
+        "macro_f1": 0.3418,
+        "n": 60,
+        "per_class": {
+          "brute_force": {
+            "f1": 0.8,
+            "fn": 2,
+            "fp": 4,
+            "precision": {
+              "ci_high": 0.8982,
+              "ci_low": 0.505,
+              "k": 12,
+              "n": 16,
+              "rate": 0.75
+            },
+            "recall": {
+              "ci_high": 0.9599,
+              "ci_low": 0.6006,
+              "k": 12,
+              "n": 14,
+              "rate": 0.8571
+            },
+            "support": 14,
+            "tp": 12
+          },
+          "other": {
+            "f1": 0.3636,
+            "fn": 0,
+            "fp": 28,
+            "precision": {
+              "ci_high": 0.3808,
+              "ci_low": 0.1172,
+              "k": 8,
+              "n": 36,
+              "rate": 0.2222
+            },
+            "recall": {
+              "ci_high": 1.0,
+              "ci_low": 0.6756,
+              "k": 8,
+              "n": 8,
+              "rate": 1.0
+            },
+            "support": 8,
+            "tp": 8
+          },
+          "payload_drop": {
+            "f1": 0.5455,
+            "fn": 8,
+            "fp": 2,
+            "precision": {
+              "ci_high": 0.9285,
+              "ci_low": 0.4093,
+              "k": 6,
+              "n": 8,
+              "rate": 0.75
+            },
+            "recall": {
+              "ci_high": 0.6741,
+              "ci_low": 0.2138,
+              "k": 6,
+              "n": 14,
+              "rate": 0.4286
+            },
+            "support": 14,
+            "tp": 6
+          },
+          "recon": {
+            "f1": 0.0,
+            "fn": 14,
+            "fp": 0,
+            "precision": {
+              "ci_high": 0.0,
+              "ci_low": 0.0,
+              "k": 0,
+              "n": 0,
+              "rate": 0.0
+            },
+            "recall": {
+              "ci_high": 0.2153,
+              "ci_low": 0.0,
+              "k": 0,
+              "n": 14,
+              "rate": 0.0
+            },
+            "support": 14,
+            "tp": 0
+          },
+          "scan_only": {
+            "f1": 0.0,
+            "fn": 10,
+            "fp": 0,
+            "precision": {
+              "ci_high": 0.0,
+              "ci_low": 0.0,
+              "k": 0,
+              "n": 0,
+              "rate": 0.0
+            },
+            "recall": {
+              "ci_high": 0.2775,
+              "ci_low": 0.0,
+              "k": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "support": 10,
+            "tp": 0
+          }
+        }
+      }
+    },
+    "classes": [
+      "scan_only",
+      "brute_force",
+      "recon",
+      "payload_drop",
+      "other"
+    ],
+    "error_examples": [
+      {
+        "kind": "false_positive",
+        "predicted_label": "recon",
+        "reason": "Benign command matched recon signature.",
+        "rules_fired": [
+          "R-RECON"
+        ],
+        "sample_commands": [
+          "uname -a"
+        ],
+        "session_id": "syn-fp-health-00",
+        "true_label": "other"
+      },
+      {
+        "kind": "miss",
+        "predicted_label": "other",
+        "reason": "Activity fell below threshold or used an unmapped transfer method.",
+        "rules_fired": [],
+        "sample_commands": [],
+        "session_id": "syn-brute-slow-00",
+        "true_label": "brute_force"
+      },
+      {
+        "annotator_1": "recon",
+        "annotator_2": "payload_drop",
+        "kind": "ambiguous",
+        "predicted_label": "payload_drop",
+        "reason": "Annotators disagreed on whether probe-only URL check counts as payload_drop or recon.",
+        "rules_fired": [
+          "R-RECON",
+          "R-TRANSFER"
+        ],
+        "sample_commands": [
+          "uname -a",
+          "curl -I http://198.51.100.90/health?n=0"
+        ],
+        "session_id": "syn-ambig-00"
+      }
+    ],
+    "evaluated_sessions": 60,
+    "per_rule": {
+      "R-BRUTE-IP": {
+        "coverage": {
+          "ci_high": 0.0602,
+          "ci_low": 0.0,
+          "k": 0,
+          "n": 60,
+          "rate": 0.0
+        },
+        "hits": 0,
+        "precision_on_hits": {
+          "ci_high": 0.0,
+          "ci_low": 0.0,
+          "k": 0,
+          "n": 0,
+          "rate": 0.0
+        },
+        "target_class": "brute_force"
+      },
+      "R-BRUTE-S": {
+        "coverage": {
+          "ci_high": 0.3901,
+          "ci_low": 0.1713,
+          "k": 16,
+          "n": 60,
+          "rate": 0.2667
+        },
+        "hits": 16,
+        "precision_on_hits": {
+          "ci_high": 0.8982,
+          "ci_low": 0.505,
+          "k": 12,
+          "n": 16,
+          "rate": 0.75
+        },
+        "target_class": "brute_force"
+      },
+      "R-CLEAN": {
+        "coverage": {
+          "ci_high": 0.137,
+          "ci_low": 0.0171,
+          "k": 3,
+          "n": 60,
+          "rate": 0.05
+        },
+        "hits": 3,
+        "precision_on_hits": {
+          "ci_high": 1.0,
+          "ci_low": 0.4385,
+          "k": 3,
+          "n": 3,
+          "rate": 1.0
+        },
+        "target_class": "payload_drop"
+      },
+      "R-EXEC": {
+        "coverage": {
+          "ci_high": 0.2218,
+          "ci_low": 0.0577,
+          "k": 7,
+          "n": 60,
+          "rate": 0.1167
+        },
+        "hits": 7,
+        "precision_on_hits": {
+          "ci_high": 1.0,
+          "ci_low": 0.6457,
+          "k": 7,
+          "n": 7,
+          "rate": 1.0
+        },
+        "target_class": "payload_drop"
+      },
+      "R-RECON": {
+        "coverage": {
+          "ci_high": 0.4594,
+          "ci_low": 0.2273,
+          "k": 20,
+          "n": 60,
+          "rate": 0.3333
+        },
+        "hits": 20,
+        "precision_on_hits": {
+          "ci_high": 0.8545,
+          "ci_low": 0.481,
+          "k": 14,
+          "n": 20,
+          "rate": 0.7
+        },
+        "target_class": "recon"
+      },
+      "R-TRANSFER": {
+        "coverage": {
+          "ci_high": 0.3723,
+          "ci_low": 0.1578,
+          "k": 15,
+          "n": 60,
+          "rate": 0.25
+        },
+        "hits": 15,
+        "precision_on_hits": {
+          "ci_high": 0.9626,
+          "ci_low": 0.6212,
+          "k": 13,
+          "n": 15,
+          "rate": 0.8667
+        },
+        "target_class": "payload_drop"
+      }
+    },
+    "rules_model": {
+      "accuracy": {
+        "ci_high": 0.9423,
+        "ci_low": 0.7782,
+        "k": 53,
+        "n": 60,
+        "rate": 0.8833
+      },
+      "confusion_matrix": {
+        "brute_force": {
+          "brute_force": 12,
+          "other": 2,
+          "payload_drop": 0,
+          "recon": 0,
+          "scan_only": 0
+        },
+        "other": {
+          "brute_force": 0,
+          "other": 6,
+          "payload_drop": 0,
+          "recon": 2,
+          "scan_only": 0
+        },
+        "payload_drop": {
+          "brute_force": 0,
+          "other": 1,
+          "payload_drop": 13,
+          "recon": 0,
+          "scan_only": 0
+        },
+        "recon": {
+          "brute_force": 0,
+          "other": 0,
+          "payload_drop": 2,
+          "recon": 12,
+          "scan_only": 0
+        },
+        "scan_only": {
+          "brute_force": 0,
+          "other": 0,
+          "payload_drop": 0,
+          "recon": 0,
+          "scan_only": 10
+        }
+      },
+      "macro_f1": 0.8765,
+      "n": 60,
+      "per_class": {
+        "brute_force": {
+          "f1": 0.9231,
+          "fn": 2,
+          "fp": 0,
+          "precision": {
+            "ci_high": 1.0,
+            "ci_low": 0.7575,
+            "k": 12,
+            "n": 12,
+            "rate": 1.0
+          },
+          "recall": {
+            "ci_high": 0.9599,
+            "ci_low": 0.6006,
+            "k": 12,
+            "n": 14,
+            "rate": 0.8571
+          },
+          "support": 14,
+          "tp": 12
+        },
+        "other": {
+          "f1": 0.7059,
+          "fn": 2,
+          "fp": 3,
+          "precision": {
+            "ci_high": 0.8794,
+            "ci_low": 0.3542,
+            "k": 6,
+            "n": 9,
+            "rate": 0.6667
+          },
+          "recall": {
+            "ci_high": 0.9285,
+            "ci_low": 0.4093,
+            "k": 6,
+            "n": 8,
+            "rate": 0.75
+          },
+          "support": 8,
+          "tp": 6
+        },
+        "payload_drop": {
+          "f1": 0.8966,
+          "fn": 1,
+          "fp": 2,
+          "precision": {
+            "ci_high": 0.9626,
+            "ci_low": 0.6212,
+            "k": 13,
+            "n": 15,
+            "rate": 0.8667
+          },
+          "recall": {
+            "ci_high": 0.9873,
+            "ci_low": 0.6853,
+            "k": 13,
+            "n": 14,
+            "rate": 0.9286
+          },
+          "support": 14,
+          "tp": 13
+        },
+        "recon": {
+          "f1": 0.8571,
+          "fn": 2,
+          "fp": 2,
+          "precision": {
+            "ci_high": 0.9599,
+            "ci_low": 0.6006,
+            "k": 12,
+            "n": 14,
+            "rate": 0.8571
+          },
+          "recall": {
+            "ci_high": 0.9599,
+            "ci_low": 0.6006,
+            "k": 12,
+            "n": 14,
+            "rate": 0.8571
+          },
+          "support": 14,
+          "tp": 12
+        },
+        "scan_only": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": {
+            "ci_high": 1.0,
+            "ci_low": 0.7225,
+            "k": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "recall": {
+            "ci_high": 1.0,
+            "ci_low": 0.7225,
+            "k": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "support": 10,
+          "tp": 10
+        }
+      }
+    }
+  },
+  "e3_campaigns": {
+    "all_false_merge_guards_passed": true,
+    "campaign_count": 4,
+    "campaign_size_distribution": {
+      "3": 2,
+      "4": 1,
+      "6": 1
+    },
+    "empty_sha256_constant": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "false_merge_guards": {
+      "empty_sha256_not_merged": true,
+      "shared_ip_only_not_merged": true,
+      "short_command_list_not_merged": true
+    },
+    "payload_sessions_grouped": {
+      "ci_high": 0.8828,
+      "ci_low": 0.4535,
+      "k": 10,
+      "n": 14,
+      "rate": 0.7143
+    },
+    "review_sheet": [
+      {
+        "campaign_id": "CAMP-7d9fe229",
+        "first_seen": "2026-02-01T08:07:10+00:00",
+        "last_seen": "2026-02-01T08:10:38+00:00",
+        "manual_precision_verdict": "PENDING_HUMAN_REVIEW",
+        "session_count": 6,
+        "session_ids": [
+          "syn-recon-00",
+          "syn-recon-02",
+          "syn-recon-04",
+          "syn-recon-06",
+          "syn-recon-08",
+          "syn-recon-10"
+        ],
+        "shared_indicators": [
+          {
+            "kind": "cmd_fingerprint",
+            "session_ids": [
+              "syn-recon-00",
+              "syn-recon-02",
+              "syn-recon-04",
+              "syn-recon-06",
+              "syn-recon-08",
+              "syn-recon-10"
+            ],
+            "value": "4b48b6f8b2c76b8a"
+          }
+        ],
+        "source_ips": [
+          "192.0.2.60",
+          "192.0.2.62",
+          "192.0.2.64",
+          "192.0.2.66",
+          "192.0.2.68",
+          "192.0.2.70"
+        ]
+      },
+      {
+        "campaign_id": "CAMP-ed363f5b",
+        "first_seen": "2026-02-01T08:11:50+00:00",
+        "last_seen": "2026-02-01T08:13:17+00:00",
+        "manual_precision_verdict": "PENDING_HUMAN_REVIEW",
+        "session_count": 4,
+        "session_ids": [
+          "syn-camp1-00",
+          "syn-camp1-01",
+          "syn-camp1-02",
+          "syn-camp1-03"
+        ],
+        "shared_indicators": [
+          {
+            "kind": "sha256",
+            "session_ids": [
+              "syn-camp1-00",
+              "syn-camp1-01",
+              "syn-camp1-02",
+              "syn-camp1-03"
+            ],
+            "value": "e129dfea6ded63ffff96d310254b1b2337485ad7570aaea4bd30cd165a581665"
+          },
+          {
+            "kind": "cmd_fingerprint",
+            "session_ids": [
+              "syn-camp1-00",
+              "syn-camp1-01",
+              "syn-camp1-02",
+              "syn-camp1-03"
+            ],
+            "value": "765e73853caac452"
+          }
+        ],
+        "source_ips": [
+          "192.0.2.100",
+          "192.0.2.101",
+          "192.0.2.102",
+          "192.0.2.103"
+        ]
+      },
+      {
+        "campaign_id": "CAMP-ca94ee92",
+        "first_seen": "2026-02-01T08:13:30+00:00",
+        "last_seen": "2026-02-01T08:14:17+00:00",
+        "manual_precision_verdict": "PENDING_HUMAN_REVIEW",
+        "session_count": 3,
+        "session_ids": [
+          "syn-camp2-00",
+          "syn-camp2-01",
+          "syn-camp2-02"
+        ],
+        "shared_indicators": [
+          {
+            "kind": "url",
+            "session_ids": [
+              "syn-camp2-00",
+              "syn-camp2-01",
+              "syn-camp2-02"
+            ],
+            "value": "http://198.51.100.77/arm7.sh"
+          }
+        ],
+        "source_ips": [
+          "203.0.113.100",
+          "203.0.113.101",
+          "203.0.113.102"
+        ]
+      },
+      {
+        "campaign_id": "CAMP-eb84f44b",
+        "first_seen": "2026-02-01T08:14:30+00:00",
+        "last_seen": "2026-02-01T08:15:19+00:00",
+        "manual_precision_verdict": "PENDING_HUMAN_REVIEW",
+        "session_count": 3,
+        "session_ids": [
+          "syn-camp3-00",
+          "syn-camp3-01",
+          "syn-camp3-02"
+        ],
+        "shared_indicators": [
+          {
+            "kind": "cmd_fingerprint",
+            "session_ids": [
+              "syn-camp3-00",
+              "syn-camp3-01",
+              "syn-camp3-02"
+            ],
+            "value": "a277c554216a7e0f"
+          }
+        ],
+        "source_ips": [
+          "192.0.2.140",
+          "192.0.2.141",
+          "192.0.2.142"
+        ]
+      }
+    ],
+    "sessions_in_campaigns": 16,
+    "total_sessions": 60
+  },
+  "e6_perf_report": "reports/e6_throughput.md",
+  "real_data_status": "absent",
+  "risk_sensitivity": {
+    "incidents_evaluated": 29,
+    "note": "Offline benchmark runs with abuse_score=None and ml_prob=None; perturbing inactive components produces 0 flips.",
+    "scenarios": [
+      {
+        "delta": "-20%",
+        "incidents_evaluated": 29,
+        "label_flips": 2,
+        "max_score_delta": 4,
+        "weight": "rule_severity"
+      },
+      {
+        "delta": "+20%",
+        "incidents_evaluated": 29,
+        "label_flips": 0,
+        "max_score_delta": 4,
+        "weight": "rule_severity"
+      },
+      {
+        "delta": "-20%",
+        "incidents_evaluated": 29,
+        "label_flips": 3,
+        "max_score_delta": 5,
+        "weight": "campaign_size"
+      },
+      {
+        "delta": "+20%",
+        "incidents_evaluated": 29,
+        "label_flips": 0,
+        "max_score_delta": 4,
+        "weight": "campaign_size"
+      },
+      {
+        "delta": "-20%",
+        "incidents_evaluated": 29,
+        "label_flips": 0,
+        "max_score_delta": 0,
+        "weight": "abuse_score"
+      },
+      {
+        "delta": "+20%",
+        "incidents_evaluated": 29,
+        "label_flips": 0,
+        "max_score_delta": 0,
+        "weight": "abuse_score"
+      },
+      {
+        "delta": "-20%",
+        "incidents_evaluated": 29,
+        "label_flips": 0,
+        "max_score_delta": 0,
+        "weight": "ml_prob"
+      },
+      {
+        "delta": "+20%",
+        "incidents_evaluated": 29,
+        "label_flips": 0,
+        "max_score_delta": 0,
+        "weight": "ml_prob"
+      }
+    ]
+  },
+  "seed": 202703,
+  "stamp": "SYNTHETIC - tests code, not detection quality"
+}

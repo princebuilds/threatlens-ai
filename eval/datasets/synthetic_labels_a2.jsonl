@@ -1,0 +1,60 @@
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "scan_only", "note": "connect then immediate disconnect", "session_id": "syn-scan-00"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "scan_only", "note": "connect then immediate disconnect", "session_id": "syn-scan-01"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "scan_only", "note": "connect then immediate disconnect", "session_id": "syn-scan-02"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "scan_only", "note": "connect then immediate disconnect", "session_id": "syn-scan-03"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "scan_only", "note": "connect then immediate disconnect", "session_id": "syn-scan-04"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "scan_only", "note": "connect then immediate disconnect", "session_id": "syn-scan-05"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "scan_only", "note": "connect then immediate disconnect", "session_id": "syn-scan-06"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "scan_only", "note": "connect then immediate disconnect", "session_id": "syn-scan-07"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "scan_only", "note": "connect then immediate disconnect", "session_id": "syn-scan-08"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "scan_only", "note": "connect then immediate disconnect", "session_id": "syn-scan-09"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "brute_force", "note": "repeated failed logins", "session_id": "syn-brute-00"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "brute_force", "note": "repeated failed logins", "session_id": "syn-brute-01"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "brute_force", "note": "repeated failed logins", "session_id": "syn-brute-02"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "brute_force", "note": "repeated failed logins", "session_id": "syn-brute-03"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "brute_force", "note": "repeated failed logins", "session_id": "syn-brute-04"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "brute_force", "note": "repeated failed logins", "session_id": "syn-brute-05"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "brute_force", "note": "repeated failed logins", "session_id": "syn-brute-06"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "brute_force", "note": "repeated failed logins", "session_id": "syn-brute-07"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "brute_force", "note": "repeated failed logins", "session_id": "syn-brute-08"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "brute_force", "note": "repeated failed logins", "session_id": "syn-brute-09"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "brute_force", "note": "repeated failed logins", "session_id": "syn-brute-10"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "brute_force", "note": "repeated failed logins", "session_id": "syn-brute-11"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "brute_force", "note": "slow 2-attempt brute-force below threshold=3", "session_id": "syn-brute-slow-00"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "scan_only", "note": "slow 2-attempt brute-force below threshold=3", "session_id": "syn-brute-slow-01"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "recon", "note": "host discovery commands", "session_id": "syn-recon-00"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "recon", "note": "host discovery commands", "session_id": "syn-recon-01"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "recon", "note": "host discovery commands", "session_id": "syn-recon-02"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "recon", "note": "host discovery commands", "session_id": "syn-recon-03"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "recon", "note": "host discovery commands", "session_id": "syn-recon-04"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "recon", "note": "host discovery commands", "session_id": "syn-recon-05"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "recon", "note": "host discovery commands", "session_id": "syn-recon-06"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "recon", "note": "host discovery commands", "session_id": "syn-recon-07"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "recon", "note": "host discovery commands", "session_id": "syn-recon-08"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "recon", "note": "host discovery commands", "session_id": "syn-recon-09"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "recon", "note": "host discovery commands", "session_id": "syn-recon-10"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "recon", "note": "host discovery commands", "session_id": "syn-recon-11"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "payload_drop", "note": "ambiguous recon + curl HEAD probe without download", "session_id": "syn-ambig-00"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "payload_drop", "note": "ambiguous recon + curl HEAD probe without download", "session_id": "syn-ambig-01"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "payload_drop", "note": "campaign-1 shared sha256", "session_id": "syn-camp1-00"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "payload_drop", "note": "campaign-1 shared sha256", "session_id": "syn-camp1-01"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "payload_drop", "note": "campaign-1 shared sha256", "session_id": "syn-camp1-02"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "payload_drop", "note": "campaign-1 shared sha256", "session_id": "syn-camp1-03"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "payload_drop", "note": "campaign-2 shared URL", "session_id": "syn-camp2-00"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "payload_drop", "note": "campaign-2 shared URL", "session_id": "syn-camp2-01"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "payload_drop", "note": "campaign-2 shared URL", "session_id": "syn-camp2-02"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "payload_drop", "note": "campaign-3 shared normalized command fingerprint", "session_id": "syn-camp3-00"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "payload_drop", "note": "campaign-3 shared normalized command fingerprint", "session_id": "syn-camp3-01"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "payload_drop", "note": "campaign-3 shared normalized command fingerprint", "session_id": "syn-camp3-02"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "payload_drop", "note": "isolated drop / empty-sha256 guard check", "session_id": "syn-single-drop-00"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "payload_drop", "note": "isolated drop / empty-sha256 guard check", "session_id": "syn-single-drop-01"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "payload_drop", "note": "isolated drop / empty-sha256 guard check", "session_id": "syn-single-drop-02"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "payload_drop", "note": "python transfer miss case", "session_id": "syn-drop-miss-00"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "other", "note": "harmless short interactive session", "session_id": "syn-other-00"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "other", "note": "harmless short interactive session", "session_id": "syn-other-01"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "other", "note": "harmless short interactive session", "session_id": "syn-other-02"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "other", "note": "harmless short interactive session", "session_id": "syn-other-03"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "other", "note": "harmless short interactive session", "session_id": "syn-other-04"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "other", "note": "harmless short interactive session", "session_id": "syn-other-05"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "other", "note": "benign uname check triggering R-RECON false positive", "session_id": "syn-fp-health-00"}
+{"annotator_id": "annotator-2", "data_mode": "SYNTHETIC", "label": "other", "note": "benign uname check triggering R-RECON false positive", "session_id": "syn-fp-health-01"}
