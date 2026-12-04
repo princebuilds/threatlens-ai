@@ -1,0 +1,96 @@
+:root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  /* Surfaces (dark matches tactical terminal grid; light is crisp paper) */
+  --bg-canvas: light-dark(#f3f5f2, #0b0d0b);
+  --bg-panel: light-dark(#ffffff, #121512);
+  --bg-elevated: light-dark(#ebefe9, #181c18);
+  --bg-hover: light-dark(#e1e7de, #202620);
+  --bg-code: light-dark(#f6f8f5, #0e110e);
+
+  --dot-color: light-dark(rgba(18, 28, 18, 0.14), rgba(185, 205, 185, 0.15));
+
+  --border: light-dark(#ced6cb, #262c26);
+  --border-strong: light-dark(#93a18f, #3b453b);
+  --pixel-node: light-dark(#6a7867, #4a574a);
+
+  /* Text */
+  --text-primary: light-dark(#101410, #edf2ec);
+  --text-muted: light-dark(#495348, #929d91);
+  --text-dim: light-dark(#687367, #687468);
+
+  /* Semantic Status Colors (flat, zero gradients)
+     Green = tested / primary CTA
+     Teal  = system / deterministic
+     Amber = human decision / monitor
+     Red   = untrusted / injection / escalate */
+  --status-green-bg: light-dark(#245e0a, #27630c);
+  --status-green-bg-hover: light-dark(#1d4e08, #307810);
+  --status-green-text: light-dark(#ffffff, #ecffde);
+  --status-green-accent: light-dark(#1f5708, #7be340);
+  --status-green-soft: light-dark(#e6f4df, #14280e);
+
+  --status-teal: light-dark(#0e6e67, #3ad6c8);
+  --status-teal-bg: light-dark(#e2f5f3, #112a28);
+
+  --status-amber: light-dark(#945904, #f5b83d);
+  --status-amber-bg: light-dark(#fcf1da, #29200d);
+
+  --status-red: light-dark(#b02222, #ff6363);
+  --status-red-bg: light-dark(#fde9e9, #2c1414);
+
+  /* Focus & typography */
+  --focus-ring: light-dark(#1f5708, #7be340);
+  --scrollbar-thumb: light-dark(#8b9789, #424d42);
+  --scrollbar-track: light-dark(#ebefe9, #121512);
+
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+}
+
+@supports not (color: light-dark(white, black)) {
+  :root {
+    --bg-canvas: #0b0d0b;
+    --bg-panel: #121512;
+    --bg-elevated: #181c18;
+    --bg-hover: #202620;
+    --bg-code: #0e110e;
+    --dot-color: rgba(185, 205, 185, 0.15);
+    --border: #262c26;
+    --border-strong: #3b453b;
+    --pixel-node: #4a574a;
+    --text-primary: #edf2ec;
+    --text-muted: #929d91;
+    --text-dim: #687468;
+    --status-green-bg: #27630c;
+    --status-green-bg-hover: #307810;
+    --status-green-text: #ecffde;
+    --status-green-accent: #7be340;
+    --status-green-soft: #14280e;
+    --status-teal: #3ad6c8;
+    --status-teal-bg: #112a28;
+    --status-amber: #f5b83d;
+    --status-amber-bg: #29200d;
+    --status-red: #ff6363;
+    --status-red-bg: #2c1414;
+    --focus-ring: #7be340;
+    --scrollbar-thumb: #424d42;
+    --scrollbar-track: #121512;
+  }
+}

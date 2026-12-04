@@ -17,14 +17,26 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install pinned dependencies
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pinned Python dependencies
         run: python tasks.py install
 
-      - name: Run linter (ruff)
+      - name: Run Python linter (ruff)
         run: python tasks.py lint
 
-      - name: Run unit and integration tests
+      - name: Run Python unit and integration tests
         run: python tasks.py test
+
+      - name: Install, lint, and build UI
+        working-directory: ui
+        run: |
+          npm ci
+          npm run lint
+          npm run build
 
       - name: Run offline synthetic demo & eval stub
         run: |
@@ -40,17 +52,18 @@ jobs:
       - name: Validate docker-compose configuration
         run: docker compose config
 
-      - name: Start API container and verify /docs returns HTTP 200
+      - name: Start API container and verify / and /docs return HTTP 200
         run: |
           docker compose up -d --build
           trap 'docker compose logs; docker compose down' EXIT
           for i in $(seq 1 30); do
-            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/docs || true)
-            if [ "$code" = "200" ]; then
-              echo "API /docs returned HTTP 200"
+            code_docs=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/docs || true)
+            code_ui=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/ || true)
+            if [ "$code_docs" = "200" ] && [ "$code_ui" = "200" ]; then
+              echo "API /docs and UI / returned HTTP 200"
               exit 0
             fi
             sleep 1
           done
-          echo "Timed out waiting for http://localhost:8000/docs (last status: $code)"
+          echo "Timed out waiting for container (docs=$code_docs ui=$code_ui)"
           exit 1

@@ -25,15 +25,16 @@ Additional commands:
 - `python tasks.py eval` (or `make eval`) — evaluation stub (full `eval/` harness scheduled for Phase P3).
 - `cp .env.example .env` then `docker compose up -d && curl -s localhost:8000/docs` (or `make up` / `make down`) — containerized API on port `8000` with persistent SQLite volume. *(Local Docker run is `UNVERIFIED` on a host without Docker Desktop; verified in `.github/workflows/ci.yml` on push.)*
 
-## Status (Honest Baseline — Phase P1)
+## Status (Honest Baseline — Phase P6 UI Added)
 
 | Component | Status in this repo |
 |---|---|
 | Build, pinned deps (`requirements.lock`), `tasks.py`, `Makefile`, `ruff` | Implemented and verified locally (Phase P0) |
-| `Dockerfile`, `docker-compose.yml`, `.env.example` | Added in Phase P0; **UNVERIFIED locally** (Docker not installed here); smoke-tested in GitHub Actions CI |
-| GitHub Actions CI (`.github/workflows/ci.yml`) | Added in Phase P0; runs on push/PR to `main`/`master` (pending remote push) |
+| `Dockerfile`, `docker-compose.yml`, `.env.example` | **UNVERIFIED locally** (Docker not installed here); verified in GitHub Actions `docker-smoke` |
+| GitHub Actions CI (`.github/workflows/ci.yml`) | Verified on GitHub (`lint-and-test` + `docker-smoke`) |
 | Ingestion hardening, SQLite WAL + indexes + migrations, rejection audit (`GET /ingest/rejections`) | Implemented and verified on SYNTHETIC/test inputs (Phase P1) |
 | Standalone Cowrie shipper (`shipper/threatlens_shipper.py`) | Implemented and verified against a local fake HTTP server + `--dry-run` (Phase P1) |
+| React + TypeScript + Vite dashboard (`ui/`), Cytoscape graph, `<dialog>` Evidence Drawer, CSP + CORS | Implemented and served at `/` by FastAPI (Phase P6) |
 | Cowrie adapter, sessions, 5 session rules + IP brute-force rule | Implemented, unit-tested (SYNTHETIC data) |
 | Campaign correlation (union-find on sha256 / URL / command fingerprint) | Implemented, unit-tested (SYNTHETIC data) |
 | Deterministic risk score | Implemented, tested |
@@ -41,9 +42,9 @@ Additional commands:
 | OpenAIChat client | UNTESTED sketch (needs your API key) |
 | AbuseIPDB enrichment + cache | Implemented; NOT run against the live API (no key in test env) |
 | STIX 2.1 export | Implemented, round-trip parsed with `stix2` |
-| FastAPI backend | Implemented, end-to-end test passes |
+| FastAPI backend | Implemented, unit + E2E tested |
 | `ml/train_flow_rf.py` | Runs on a SYNTHETIC IoT-23-format file only; run on the real dataset yourself |
-| Multi-tenant auth, `eval/` harness, React dashboard | NOT implemented yet (scheduled for Phases P2, P3, P6) |
+| Multi-tenant auth (P2), `eval/` harness (P3), production readiness (P7), judge trust pack (P8) | NOT implemented yet |
 
 ## Configuration
 

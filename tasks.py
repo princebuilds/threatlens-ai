@@ -7,17 +7,22 @@ Windows systems where `.venv/Scripts/*.exe` wrappers are restricted.
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
+import socket
 import subprocess
 import sys
+import tempfile
+import time
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
 
-def _run(cmd: list[str]) -> int:
+def _run(cmd: list[str], cwd: Path = ROOT) -> int:
     print(f"+ {' '.join(cmd)}", flush=True)
-    return subprocess.call(cmd, cwd=ROOT)
+    return subprocess.call(cmd, cwd=cwd)
 
 
 def cmd_install() -> int:
@@ -64,6 +69,100 @@ def cmd_demo() -> int:
     return 0
 
 
+def _free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+def cmd_screenshots() -> int:
+    ui_dir = ROOT / "ui"
+    node_bin = shutil.which("node")
+    if node_bin is None:
+        print("Node.js is required for screenshots.", file=sys.stderr)
+        return 1
+    if not (ui_dir / "dist" / "index.html").is_file():
+        npm_bin = shutil.which("npm.cmd" if os.name == "nt" else "npm")
+        if npm_bin is None:
+            print("npm is required to build ui/dist before capturing screenshots.", file=sys.stderr)
+            return 1
+        rc = _run([npm_bin, "run", "build"], cwd=ui_dir)
+        if rc != 0:
+            return rc
+
+    port = _free_port()
+    base_url = f"http://127.0.0.1:{port}"
+    out_dir = ROOT / "docs" / "screenshots"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
+        env = os.environ.copy()
+        env["TL_DB"] = str(Path(tmpdir) / "screenshots.db")
+        env["TL_ENRICH_DB"] = str(Path(tmpdir) / "screenshots_enrich.db")
+        env.pop("OPENAI_API_KEY", None)
+        env.pop("ABUSEIPDB_API_KEY", None)
+
+        proc = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "uvicorn",
+                "app.main:app",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(port),
+            ],
+            cwd=ROOT,
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            for _ in range(40):
+                try:
+                    with urllib.request.urlopen(f"{base_url}/overview", timeout=1) as resp:
+                        if resp.status == 200:
+                            break
+                except Exception:
+                    time.sleep(0.25)
+            else:
+                print("Timed out waiting for local API server for screenshots.", file=sys.stderr)
+                return 1
+
+            shot_env = os.environ.copy()
+            shot_env["SCREENSHOT_BASE_URL"] = base_url
+            shot_env["SCREENSHOT_OUT_DIR"] = str(out_dir)
+            rc = subprocess.call(
+                [node_bin, str(ui_dir / "scripts" / "capture_screenshots.mjs")],
+                cwd=ui_dir,
+                env=shot_env,
+            )
+            if rc != 0:
+                return rc
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+
+    (out_dir / "README.md").write_text(
+        "# ThreatLens AI Screenshots (SYNTHETIC Demo Flow)\n\n"
+        "> [!NOTE]\n"
+        "> All screenshots below were captured from the **SYNTHETIC** Cowrie fixture "
+        "(`tests/synthetic.py`) with zero external LLM/API keys (`deterministic_fallback`).\n\n"
+        "1. **Overview (Dark Theme — SYNTHETIC)**: ![Overview Dark](01-overview-dark.png)\n"
+        "2. **Incident Queue (SYNTHETIC)**: ![Incident List](02-incidents-list.png)\n"
+        "3. **Campaign Detail & Cytoscape Graph (SYNTHETIC)**: "
+        "![Campaign Graph](03-campaign-detail-graph.png)\n"
+        "4. **Evidence Drawer Inspector (SYNTHETIC)**: ![Evidence Drawer](04-evidence-drawer.png)\n"
+        "5. **Overview (Light Theme — SYNTHETIC)**: ![Overview Light](05-overview-light.png)\n",
+        encoding="utf-8",
+    )
+    return 0
+
+
 def _require_docker() -> bool:
     if shutil.which("docker") is None:
         print(
@@ -93,6 +192,7 @@ TARGETS = {
     "test": cmd_test,
     "eval": cmd_eval,
     "demo": cmd_demo,
+    "screenshots": cmd_screenshots,
     "up": cmd_up,
     "down": cmd_down,
 }
