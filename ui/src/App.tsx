@@ -1,5 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
-import { api } from "./api/client";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  ApiError,
+  api,
+  clearStoredApiToken,
+  getStoredApiToken,
+  setStoredApiToken,
+} from "./api/client";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { IncidentDetailView } from "./components/IncidentDetailView";
 import { IncidentListView } from "./components/IncidentListView";
@@ -33,6 +39,13 @@ function applyThemeMeta(pref: ThemePreference): void {
   }
 }
 
+function formatError(err: unknown, fallback: string): string {
+  if (err instanceof ApiError) {
+    return err.requestId ? `${err.message} (request_id: ${err.requestId})` : err.message;
+  }
+  return err instanceof Error ? err.message : fallback;
+}
+
 export function App() {
   const [view, setView] = useState<ViewName>("overview");
   const [theme, setTheme] = useState<ThemePreference>(readInitialTheme);
@@ -48,6 +61,16 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [authRequired, setAuthRequired] = useState(false);
+  const [tokenInput, setTokenInput] = useState("");
+  const [hasSessionToken, setHasSessionToken] = useState(() => Boolean(getStoredApiToken()));
+
+  const handleApiFailure = useCallback((err: unknown, fallback: string) => {
+    if (err instanceof ApiError && err.status === 401) {
+      setAuthRequired(true);
+    }
+    setErrorMsg(formatError(err, fallback));
+  }, []);
 
   const refreshAll = useCallback(async () => {
     try {
@@ -59,11 +82,12 @@ export function App() {
       setOverview(ov);
       setIncidents(incs);
       setRejections(rejs);
+      setAuthRequired(false);
       setErrorMsg(null);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to load data");
+      handleApiFailure(err, "Failed to load data");
     }
-  }, []);
+  }, [handleApiFailure]);
 
   useEffect(() => {
     void refreshAll();
@@ -101,6 +125,22 @@ export function App() {
     }
   };
 
+  const handleTokenSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const cleaned = tokenInput.trim();
+    if (!cleaned) return;
+    setStoredApiToken(cleaned);
+    setHasSessionToken(true);
+    setTokenInput("");
+    await refreshAll();
+  };
+
+  const handleClearToken = async () => {
+    clearStoredApiToken();
+    setHasSessionToken(false);
+    await refreshAll();
+  };
+
   const openIncident = async (incId: string) => {
     setSelectedIncidentId(incId);
     setView("detail");
@@ -108,7 +148,7 @@ export function App() {
       const tl = await api.getTimeline(incId);
       setTimeline(tl.events);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to load timeline");
+      handleApiFailure(err, "Failed to load timeline");
     }
   };
 
@@ -121,7 +161,7 @@ export function App() {
       const rec = await api.getEvent(eventId);
       setDrawerRecord(rec);
     } catch (err) {
-      setDrawerError(err instanceof Error ? err.message : "Failed to load event evidence");
+      setDrawerError(formatError(err, "Failed to load event evidence"));
     } finally {
       setDrawerLoading(false);
     }
@@ -136,7 +176,7 @@ export function App() {
         `Loaded ${res.dataset_label} sample: ${res.new_events} new, ${res.duplicate_events} duplicate.`
       );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Demo load failed");
+      handleApiFailure(err, "Demo load failed");
     } finally {
       setBusy(false);
     }
@@ -151,7 +191,7 @@ export function App() {
         `Ingest complete: ${res.new_events} new, ${res.duplicate_events} duplicate, ${res.malformed_lines} malformed, ${res.rejected_events} rejected.`
       );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Ingest failed");
+      handleApiFailure(err, "Ingest failed");
     } finally {
       setBusy(false);
     }
@@ -165,7 +205,7 @@ export function App() {
       await refreshAll();
       setStatusMsg(`Recorded analyst decision "${decision}" for ${selectedIncidentId}.`);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Decision failed");
+      handleApiFailure(err, "Decision failed");
     } finally {
       setBusy(false);
     }
@@ -187,7 +227,7 @@ export function App() {
       URL.revokeObjectURL(url);
       setStatusMsg(`Exported STIX 2.1 bundle for ${selectedIncidentId}.`);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "STIX export failed");
+      handleApiFailure(err, "STIX export failed");
     } finally {
       setBusy(false);
     }
@@ -208,6 +248,11 @@ export function App() {
           <span className="tl-badge tl-badge-teal">
             {overview?.llm_configured ? "LLM mode" : "No LLM key"}
           </span>
+          {authRequired ? (
+            <span className="tl-badge tl-badge-amber">Locked (Bearer token required)</span>
+          ) : hasSessionToken ? (
+            <TacticalButton onClick={() => void handleClearToken()}>Clear token</TacticalButton>
+          ) : null}
         </div>
 
         <div className="tl-topbar-actions">
@@ -240,7 +285,39 @@ export function App() {
             </div>
           ) : null}
 
-          {view === "overview" ? (
+          {authRequired ? (
+            <section className="tl-panel tl-stack" aria-labelledby="token-prompt-title">
+              <div className="tl-mono-label">API token protection enabled (TL_API_TOKEN)</div>
+              <h1 id="token-prompt-title" className="tl-h2">
+                Enter Bearer API token
+              </h1>
+              <p className="tl-muted">
+                This token is stored only in browser <code>sessionStorage</code> for the current tab
+                session.
+              </p>
+              <form className="tl-stack" onSubmit={(e) => void handleTokenSubmit(e)}>
+                <label htmlFor="api-token-input" className="tl-mono-label">
+                  API Token
+                </label>
+                <input
+                  id="api-token-input"
+                  type="password"
+                  className="tl-input"
+                  value={tokenInput}
+                  onChange={(e) => setTokenInput(e.target.value)}
+                  placeholder="Enter TL_API_TOKEN"
+                  required
+                />
+                <div className="tl-row">
+                  <button type="submit" className="tl-btn tl-btn-primary">
+                    Unlock API
+                  </button>
+                </div>
+              </form>
+            </section>
+          ) : null}
+
+          {!authRequired && view === "overview" ? (
             <OverviewView
               overview={overview}
               rejections={rejections}
@@ -251,11 +328,11 @@ export function App() {
             />
           ) : null}
 
-          {view === "incidents" ? (
+          {!authRequired && view === "incidents" ? (
             <IncidentListView incidents={incidents} onSelectIncident={(id) => void openIncident(id)} />
           ) : null}
 
-          {view === "detail" && selectedIncident ? (
+          {!authRequired && view === "detail" && selectedIncident ? (
             <IncidentDetailView
               incident={selectedIncident}
               timeline={timeline}
@@ -268,7 +345,7 @@ export function App() {
             />
           ) : null}
 
-          {view === "settings" ? (
+          {!authRequired && view === "settings" ? (
             <SettingsView overview={overview} theme={theme} onChangeTheme={changeTheme} />
           ) : null}
         </main>

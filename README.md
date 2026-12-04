@@ -46,9 +46,13 @@ Additional commands:
 | `ml/train_flow_rf.py` | Runs on a SYNTHETIC IoT-23-format file only; run on the real dataset yourself |
 | Multi-tenant auth (P2), `eval/` harness (P3), production readiness (P7), judge trust pack (P8) | NOT implemented yet |
 
-## Configuration
+## Configuration & Security Notice
 
-Copy `.env.example` to `.env`. All keys are optional (`TL_DB`, `TL_ENRICH_DB`, `TL_LLM_MODEL`, `OPENAI_API_KEY`, `ABUSEIPDB_API_KEY`). Without API keys, enrichment reports `no_api_key` and incident narratives use `deterministic_fallback`.
+No user accounts. For local or demo use. Never expose this API to the internet without `TL_API_TOKEN` and a reverse proxy.
+
+By default, local commands and `docker-compose.yml` bind to `127.0.0.1:8000`. Set `TL_API_TOKEN` in `.env` to require `Authorization: Bearer <token>` on all API routes (only `/healthz` and static UI assets remain unauthenticated; the UI stores the token in `sessionStorage`).
+
+Copy `.env.example` to `.env`. All keys are optional (`TL_DB`, `TL_ENRICH_DB`, `TL_API_TOKEN`, `TL_LLM_MODEL`, `OPENAI_API_KEY`, `ABUSEIPDB_API_KEY`). Without API keys, enrichment reports `no_api_key` and incident narratives use `deterministic_fallback`.
 
 ## Honeypot & Sensor Shipper (Isolated VPS Only)
 

@@ -13,6 +13,7 @@ export interface OverviewData {
   llm_mode_default: string;
   abuseipdb_configured: boolean;
   p2_auth_enabled: boolean;
+  token_protection_enabled?: boolean;
 }
 
 export interface RuleHit {

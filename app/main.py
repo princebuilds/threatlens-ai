@@ -3,18 +3,22 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
+import re
 import threading
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import AsyncIterator, Literal, Optional
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 from .db import get_schema_version, init_db
 from .enrich import AbuseIPDB
@@ -45,6 +49,10 @@ MAX_FUTURE_SKEW_SECONDS = int(
     os.getenv("TL_MAX_FUTURE_SKEW_SECONDS", str(DEFAULT_MAX_FUTURE_SKEW_SECONDS))
 )
 
+_CTRL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+_ANY_CTRL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
+_SAFE_REQ_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
 _CORS_ORIGINS = [
     origin.strip()
     for origin in os.getenv("TL_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(
@@ -57,13 +65,72 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_CORS_ORIGINS,
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type", "X-API-Key"],
+    allow_headers=["Content-Type", "X-API-Key", "Authorization"],
 )
 
 
+def _request_id_for(request: Request) -> str:
+    existing = getattr(request.state, "request_id", None)
+    if isinstance(existing, str) and existing:
+        return existing
+    raw = request.headers.get("X-Request-ID", "").strip()
+    req_id = raw if _SAFE_REQ_ID.match(raw) else uuid.uuid4().hex[:12]
+    request.state.request_id = req_id
+    return req_id
+
+
+def _error_code(status_code: int) -> str:
+    return {
+        400: "bad_request",
+        401: "unauthorized",
+        403: "forbidden",
+        404: "not_found",
+        413: "payload_too_large",
+        422: "validation_error",
+        429: "rate_limited",
+    }.get(status_code, "http_error" if status_code < 500 else "internal_error")
+
+
+def _is_auth_exempt(path: str, method: str) -> bool:
+    if method == "OPTIONS":
+        return True
+    if path in ("/healthz", "/", "/theme-init.js"):
+        return True
+    return path.startswith("/assets/")
+
+
 @app.middleware("http")
-async def _security_headers(request: Request, call_next):
-    response = await call_next(request)
+async def _security_and_auth(request: Request, call_next):
+    req_id = _request_id_for(request)
+    expected_token = os.getenv("TL_API_TOKEN", "").strip()
+    if expected_token and not _is_auth_exempt(request.url.path, request.method):
+        auth_header = request.headers.get("Authorization", "")
+        scheme, _, provided = auth_header.partition(" ")
+        if scheme.lower() != "bearer" or not hmac.compare_digest(provided.strip(), expected_token):
+            return JSONResponse(
+                status_code=401,
+                content={
+                    "error": "unauthorized",
+                    "message": "Valid Bearer token required",
+                    "request_id": req_id,
+                },
+                headers={"WWW-Authenticate": "Bearer", "X-Request-ID": req_id},
+            )
+
+    try:
+        response = await call_next(request)
+    except Exception:
+        return JSONResponse(
+            status_code=500,
+            content={
+                "error": "internal_error",
+                "message": "Internal server error",
+                "request_id": req_id,
+            },
+            headers={"X-Request-ID": req_id},
+        )
+
+    response.headers.setdefault("X-Request-ID", req_id)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
@@ -75,6 +142,49 @@ async def _security_headers(request: Request, call_next):
             "base-uri 'self'; frame-ancestors 'none'",
         )
     return response
+
+
+@app.exception_handler(HTTPException)
+async def _http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+    req_id = _request_id_for(request)
+    headers = dict(exc.headers or {})
+    headers["X-Request-ID"] = req_id
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "error": _error_code(exc.status_code),
+            "message": str(exc.detail),
+            "request_id": req_id,
+        },
+        headers=headers,
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_exception_handler(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    req_id = _request_id_for(request)
+    first = exc.errors()[0] if exc.errors() else {}
+    loc = ".".join(str(part) for part in first.get("loc", []))
+    msg = first.get("msg", "Invalid request input")
+    summary = f"{loc}: {msg}" if loc else str(msg)
+    return JSONResponse(
+        status_code=422,
+        content={
+            "error": "validation_error",
+            "message": summary[:240],
+            "request_id": req_id,
+        },
+        headers={"X-Request-ID": req_id},
+    )
+
+
+def _validate_sensor_id(sensor_id: str) -> str:
+    cleaned = sensor_id.strip()
+    if not cleaned or len(cleaned) > 128 or _ANY_CTRL_CHARS.search(cleaned):
+        raise HTTPException(422, "Invalid sensor_id")
+    return cleaned
 
 
 def _events():
@@ -156,8 +266,14 @@ async def _iter_bounded_lines(
             yield (line_bytes.decode("utf-8", errors="replace"), None)
 
 
+@app.get("/healthz")
+def healthz():
+    return {"ok": True}
+
+
 @app.post("/ingest/cowrie")
 async def ingest(request: Request, sensor_id: str = "sensor-01"):
+    clean_sensor = _validate_sensor_id(sensor_id)
     content_length = request.headers.get("content-length")
     if content_length is not None:
         try:
@@ -183,7 +299,7 @@ async def ingest(request: Request, sensor_id: str = "sensor-01"):
         assert line is not None
         res = parse_line_detailed(
             line,
-            sensor_id,
+            clean_sensor,
             now_utc=now_utc,
             max_future_skew_s=MAX_FUTURE_SKEW_SECONDS,
             max_line_bytes=MAX_LINE_BYTES,
@@ -208,7 +324,7 @@ async def ingest(request: Request, sensor_id: str = "sensor-01"):
     with _db_lock:
         try:
             for reason, raw_ref, preview in rejections:
-                _record_rejection(sensor_id, reason, raw_ref, preview)
+                _record_rejection(clean_sensor, reason, raw_ref, preview)
             for ev, line in accepted:
                 c = _db.execute(
                     "INSERT OR IGNORE INTO raw_events(raw_ref, line) VALUES(?,?)",
@@ -252,13 +368,14 @@ async def ingest(request: Request, sensor_id: str = "sensor-01"):
 def load_synthetic_demo(sensor_id: str = "sensor-01"):
     from tests.synthetic import dataset
 
+    clean_sensor = _validate_sensor_id(sensor_id)
     new_events = duplicate_events = 0
     now_utc = datetime.now(timezone.utc)
     with _db_lock:
         for line in dataset().splitlines():
             res = parse_line_detailed(
                 line,
-                sensor_id,
+                clean_sensor,
                 now_utc=now_utc,
                 max_future_skew_s=MAX_FUTURE_SKEW_SECONDS,
                 max_line_bytes=MAX_LINE_BYTES,
@@ -272,7 +389,9 @@ def load_synthetic_demo(sensor_id: str = "sensor-01"):
             )
             _db.execute(
                 """
-                INSERT OR IGNORE INTO events(event_id, session_id, source_ip, timestamp_utc, body)
+                INSERT OR IGNORE INTO events(
+                    event_id, session_id, source_ip, timestamp_utc, body
+                )
                 VALUES(?,?,?,?,?)
                 """,
                 (
@@ -315,12 +434,12 @@ def overview():
         "llm_mode_default": "llm_validated" if llm is not None else "deterministic_fallback",
         "abuseipdb_configured": bool(enricher.key),
         "p2_auth_enabled": False,
+        "token_protection_enabled": bool(os.getenv("TL_API_TOKEN", "").strip()),
     }
 
 
 @app.get("/ingest/rejections")
-def ingest_rejections(limit: int = 100):
-    bounded = max(1, min(limit, 500))
+def ingest_rejections(limit: int = Query(default=100, ge=1, le=500)):
     with _db_lock:
         rows = _db.execute(
             """
@@ -329,7 +448,7 @@ def ingest_rejections(limit: int = 100):
             ORDER BY id DESC
             LIMIT ?
             """,
-            (bounded,),
+            (limit,),
         ).fetchall()
     return [
         {
@@ -351,6 +470,8 @@ def incidents():
 
 @app.get("/incidents/{inc_id}")
 def incident(inc_id: str):
+    if _ANY_CTRL_CHARS.search(inc_id) or len(inc_id) > 128:
+        raise HTTPException(422, "Invalid incident id")
     for i in _incidents():
         if i["id"] == inc_id:
             return i
@@ -387,7 +508,14 @@ def stix(inc_id: str):
 
 class Review(BaseModel):
     decision: Literal["dismiss", "monitor", "escalate"]
-    note: str = ""
+    note: str = Field(default="", max_length=500)
+
+    @field_validator("note")
+    @classmethod
+    def _reject_control_chars(cls, v: str) -> str:
+        if _CTRL_CHARS.search(v):
+            raise ValueError("note contains disallowed control characters")
+        return v
 
 
 @app.post("/incidents/{inc_id}/review")
@@ -396,7 +524,7 @@ def review(inc_id: str, r: Review):
     with _db_lock:
         _db.execute(
             "INSERT OR REPLACE INTO reviews(incident_id, decision, note) VALUES(?,?,?)",
-            (inc_id, r.decision, r.note[:500]),
+            (inc_id, r.decision, r.note),
         )
         _db.commit()
     return {"ok": True}
@@ -404,6 +532,8 @@ def review(inc_id: str, r: Review):
 
 @app.get("/events/{event_id}")  # evidence drawer: normalized + untouched raw line
 def event(event_id: str):
+    if _ANY_CTRL_CHARS.search(event_id) or len(event_id) > 128:
+        raise HTTPException(422, "Invalid event id")
     with _db_lock:
         row = _db.execute("SELECT body FROM events WHERE event_id=?", (event_id,)).fetchone()
         if not row:

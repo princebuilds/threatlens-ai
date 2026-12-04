@@ -89,3 +89,33 @@ test("keyboard navigation, visible focus ring, and theme toggle work", async ({ 
     .getAttribute("content");
   expect(["light", "dark"]).toContain(metaContent);
 });
+
+test("Bearer token prompt stores token in sessionStorage and unlocks protected API", async ({
+  page,
+}) => {
+  await page.route(/\/(overview|incidents|ingest\/rejections)/, async (route) => {
+    const auth = route.request().headers()["authorization"];
+    if (auth !== "Bearer audit-token-123") {
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: "unauthorized",
+          message: "Valid Bearer token required",
+          request_id: "req-e2e-401",
+        }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Enter Bearer API token" })).toBeVisible();
+  await page.getByRole("textbox", { name: "API Token" }).fill("audit-token-123");
+  await page.getByRole("button", { name: "Unlock API" }).click();
+
+  await expect(page.getByRole("heading", { name: "Overview & ingestion status" })).toBeVisible();
+  const stored = await page.evaluate(() => window.sessionStorage.getItem("tl_api_token"));
+  expect(stored).toBe("audit-token-123");
+});

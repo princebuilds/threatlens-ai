@@ -4,10 +4,11 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       TL_DB: /data/threatlens.db
       TL_ENRICH_DB: /data/enrich_cache.db
+      TL_API_TOKEN: ${TL_API_TOKEN:-}
       TL_LLM_MODEL: ${TL_LLM_MODEL:-gpt-4o-mini}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       ABUSEIPDB_API_KEY: ${ABUSEIPDB_API_KEY:-}
