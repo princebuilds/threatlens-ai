@@ -1,6 +1,22 @@
 export type ThemePreference = "system" | "dark" | "light";
 
-export type ViewName = "overview" | "incidents" | "detail" | "settings";
+export type ViewName =
+  | "guide"
+  | "overview"
+  | "incidents"
+  | "detail"
+  | "evaluation"
+  | "security"
+  | "settings";
+
+export type DataMode = "EMPTY" | "SYNTHETIC" | "REAL" | "MIXED" | string;
+
+export interface LlmBudgetOverview {
+  requests_used: number;
+  requests_remaining: number;
+  daily_max_requests: number;
+  fallback_count: number;
+}
 
 export interface OverviewData {
   events_count: number;
@@ -9,7 +25,11 @@ export interface OverviewData {
   rejections_count: number;
   sensor_ids: string[];
   schema_version: number;
+  data_mode?: DataMode;
+  last_ingest_at?: string | null;
   llm_configured: boolean;
+  llm_provider?: string;
+  llm_budget?: LlmBudgetOverview;
   llm_mode_default: string;
   abuseipdb_configured: boolean;
   p2_auth_enabled: boolean;
@@ -67,11 +87,19 @@ export interface ReportFinding {
 export interface IncidentReport {
   campaign_id: string;
   mode: "llm_validated" | "deterministic_fallback" | string;
+  reason?: string;
+  cached?: boolean;
   summary: string;
   findings: ReportFinding[];
   uncertainties: string[];
   investigation_steps: string[];
   validator_rejection?: string;
+}
+
+export interface ReviewHistoryItem {
+  decision: "dismiss" | "monitor" | "escalate" | string;
+  note: string;
+  ts: string;
 }
 
 export interface Incident {
@@ -89,6 +117,7 @@ export interface Incident {
   risk: RiskSummary;
   report: IncidentReport;
   review: "pending" | "dismiss" | "monitor" | "escalate" | string;
+  review_history?: ReviewHistoryItem[];
 }
 
 export interface TimelineEvent {
@@ -131,4 +160,115 @@ export interface IngestSummary {
   malformed_lines: number;
   rejected_events: number;
   skipped_lines: number;
+}
+
+export interface WilsonRate {
+  rate: number;
+  ci_low: number;
+  ci_high: number;
+  k: number;
+  n: number;
+}
+
+export interface EvalModelMetrics {
+  n: number;
+  macro_f1: number;
+  accuracy: WilsonRate;
+  majority_label?: string;
+}
+
+export interface SensitivityScenario {
+  weight: string;
+  delta: string;
+  incidents_evaluated: number;
+  label_flips: number;
+  max_score_delta: number;
+}
+
+export interface EvaluationResponse {
+  available: boolean;
+  reason?: string;
+  data_mode?: string;
+  stamp?: string;
+  notes?: string[];
+  metrics?: {
+    commit_hash: string;
+    date: string;
+    seed: number;
+    data_mode: string;
+    stamp?: string;
+    real_data_status?: string;
+    e6_perf_report?: string;
+    dataset_hashes: Record<string, string>;
+    e2_rules: {
+      evaluated_sessions: number;
+      annotator_agreement: {
+        cohen_kappa: number;
+        raw_agreement: number;
+        n: number;
+      };
+      rules_model: EvalModelMetrics;
+      baselines: Record<string, EvalModelMetrics>;
+    };
+    e3_campaigns: {
+      total_sessions: number;
+      sessions_in_campaigns: number;
+      campaign_count: number;
+      payload_sessions_grouped: WilsonRate;
+      all_false_merge_guards_passed: boolean;
+      false_merge_guards: Record<string, boolean>;
+    };
+    risk_sensitivity?: {
+      incidents_evaluated: number;
+      note: string;
+      scenarios: SensitivityScenario[];
+    };
+  };
+}
+
+export interface LlmStatusResponse {
+  provider: string;
+  model: string;
+  key_configured: boolean;
+  day_utc: string;
+  requests_used: number;
+  requests_remaining: number;
+  daily_max_requests: number;
+  tokens_used: number;
+  tokens_remaining: number;
+  daily_max_tokens: number;
+  cache_hits: number;
+  fallback_count: number;
+  last_fallback_reason: string | null;
+}
+
+export interface InjectionCategoryStats {
+  total: number;
+  blocked: number;
+  attack_successes: number;
+}
+
+export interface InjectionReportResponse {
+  available: boolean;
+  reason?: string;
+  summary?: {
+    mode: string;
+    stamp: string;
+    total_cases: number;
+    blocked_cases: number;
+    attack_successes: number;
+    attack_success_rate: number;
+    attack_success_definitions: Record<string, string>;
+    categories: Record<string, InjectionCategoryStats>;
+    failures: Array<{ id: string; category: string; reasons: string[] }>;
+    known_validator_limitation: string;
+  };
+}
+
+export interface GuideProgress {
+  dataLoaded: boolean;
+  openedIncident: boolean;
+  openedEvidence: boolean;
+  recordedDecision: boolean;
+  exportedStix: boolean;
 }

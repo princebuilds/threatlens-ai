@@ -1,7 +1,10 @@
 import type {
+  EvaluationResponse,
   EvidenceRecord,
   Incident,
   IngestSummary,
+  InjectionReportResponse,
+  LlmStatusResponse,
   OverviewData,
   RejectionItem,
   TimelineEvent,
@@ -98,6 +101,9 @@ export const api = {
   getEvent: (eventId: string) =>
     requestJson<EvidenceRecord>(`/events/${encodeURIComponent(eventId)}`),
   getRejections: (limit = 25) => requestJson<RejectionItem[]>(`/ingest/rejections?limit=${limit}`),
+  getEvaluation: () => requestJson<EvaluationResponse>("/evaluation"),
+  getLlmStatus: () => requestJson<LlmStatusResponse>("/llm/status"),
+  getInjectionReport: () => requestJson<InjectionReportResponse>("/security/injection-report"),
   loadSyntheticDemo: () =>
     requestJson<{ dataset_label: string; new_events: number; duplicate_events: number }>(
       "/demo/load-synthetic",
@@ -110,7 +116,7 @@ export const api = {
       body,
     }),
   submitReview: (id: string, decision: "dismiss" | "monitor" | "escalate", note: string) =>
-    requestJson<{ ok: boolean }>(`/incidents/${encodeURIComponent(id)}/review`, {
+    requestJson<{ ok: boolean; ts?: string }>(`/incidents/${encodeURIComponent(id)}/review`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ decision, note }),

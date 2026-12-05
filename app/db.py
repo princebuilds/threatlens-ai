@@ -29,6 +29,17 @@ def _migrate_v1(conn: sqlite3.Connection) -> None:
             note TEXT,
             ts TEXT DEFAULT CURRENT_TIMESTAMP
         );
+        CREATE TABLE IF NOT EXISTS review_history(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            incident_id TEXT NOT NULL,
+            decision TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            ts TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS app_meta(
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS ingest_rejections(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             ts TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -70,6 +81,7 @@ def _migrate_v1(conn: sqlite3.Connection) -> None:
         CREATE INDEX IF NOT EXISTS idx_events_source_ip ON events(source_ip);
         CREATE INDEX IF NOT EXISTS idx_events_timestamp_utc ON events(timestamp_utc);
         CREATE INDEX IF NOT EXISTS idx_ingest_rejections_ts ON ingest_rejections(ts);
+        CREATE INDEX IF NOT EXISTS idx_review_history_inc ON review_history(incident_id, id DESC);
         """
     )
 
@@ -118,4 +130,21 @@ def init_db(db_path: str) -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA busy_timeout=5000")
     apply_migrations(conn)
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS review_history(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            incident_id TEXT NOT NULL,
+            decision TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            ts TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_review_history_inc ON review_history(incident_id, id DESC);
+        CREATE TABLE IF NOT EXISTS app_meta(
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
+        """
+    )
+    conn.commit()
     return conn

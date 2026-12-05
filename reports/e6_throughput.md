@@ -4,6 +4,6 @@
 
 - **Data Mode**: `SYNTHETIC`
 - **Batches Replayed**: 50 × 39 events = 1950 total events
-- **Total Elapsed**: 0.0688s
-- **Throughput**: 28324.8 events/sec
-- **Batch Latency**: p50 = 1.28 ms, p95 = 2.37 ms
+- **Total Elapsed**: 0.0495s
+- **Throughput**: 39424.4 events/sec
+- **Batch Latency**: p50 = 0.9 ms, p95 = 1.46 ms

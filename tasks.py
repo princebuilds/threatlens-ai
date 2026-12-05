@@ -156,13 +156,17 @@ def cmd_screenshots() -> int:
         "# ThreatLens AI Screenshots (SYNTHETIC Demo Flow)\n\n"
         "> [!NOTE]\n"
         "> All screenshots below were captured from the **SYNTHETIC** Cowrie fixture "
-        "(`tests/synthetic.py`) with zero external LLM/API keys (`deterministic_fallback`).\n\n"
-        "1. **Overview (Dark Theme — SYNTHETIC)**: ![Overview Dark](01-overview-dark.png)\n"
-        "2. **Incident Queue (SYNTHETIC)**: ![Incident List](02-incidents-list.png)\n"
-        "3. **Campaign Detail & Cytoscape Graph (SYNTHETIC)**: "
-        "![Campaign Graph](03-campaign-detail-graph.png)\n"
-        "4. **Evidence Drawer Inspector (SYNTHETIC)**: ![Evidence Drawer](04-evidence-drawer.png)\n"
-        "5. **Overview (Light Theme — SYNTHETIC)**: ![Overview Light](05-overview-light.png)\n",
+        "(`tests/synthetic.py`) and **SYNTHETIC** evaluation report (`reports/metrics.json`) "
+        "with zero external LLM/API keys (`TL_LLM_PROVIDER=none`).\n\n"
+        "1. **Guide (How ThreatLens works — First Visit)**: ![Guide](01-guide-dark.png)\n"
+        "2. **Start (SYNTHETIC Demo Loaded)**: ![Start](02-start-synthetic.png)\n"
+        "3. **Incident Queue (SYNTHETIC)**: ![Incident Queue](03-queue-synthetic.png)\n"
+        "4. **Incident Detail & Campaign Graph (SYNTHETIC)**: "
+        "![Incident Detail](04-incident-detail-synthetic.png)\n"
+        "5. **Evidence Drawer Inspector (SYNTHETIC)**: "
+        "![Evidence Drawer](05-evidence-drawer-synthetic.png)\n"
+        "6. **Evaluation Benchmarks (SYNTHETIC — tests code, not detection quality)**: "
+        "![Evaluation](06-evaluation-synthetic.png)\n",
         encoding="utf-8",
     )
     return 0
@@ -191,6 +195,10 @@ def cmd_down() -> int:
     return _run(["docker", "compose", "down"])
 
 
+def cmd_verify_all() -> int:
+    return _run([sys.executable, str(ROOT / "scripts" / "verify_all.py")])
+
+
 TARGETS = {
     "install": cmd_install,
     "lint": cmd_lint,
@@ -199,6 +207,7 @@ TARGETS = {
     "eval-llm": cmd_eval_llm,
     "demo": cmd_demo,
     "screenshots": cmd_screenshots,
+    "verify-all": cmd_verify_all,
     "up": cmd_up,
     "down": cmd_down,
 }

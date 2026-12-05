@@ -1,19 +1,33 @@
-import type { OverviewData, ThemePreference } from "../types";
+import type { LlmStatusResponse, OverviewData, ThemePreference } from "../types";
+import { PageHeader } from "./PageHeader";
 import { TacticalButton } from "./TacticalButton";
 
 interface SettingsViewProps {
   overview: OverviewData | null;
+  llmStatus: LlmStatusResponse | null;
   theme: ThemePreference;
   onChangeTheme: (next: ThemePreference) => void;
+  onBackToStart: () => void;
+  onOpenSecurity: () => void;
 }
 
-export function SettingsView({ overview, theme, onChangeTheme }: SettingsViewProps) {
+export function SettingsView({
+  overview,
+  llmStatus,
+  theme,
+  onChangeTheme,
+  onBackToStart,
+  onOpenSecurity,
+}: SettingsViewProps) {
   return (
     <div className="tl-stack tl-view-enter">
-      <div>
-        <div className="tl-mono-label">Local configuration &amp; telemetry status</div>
-        <h1 className="tl-h1">Settings &amp; sensors</h1>
-      </div>
+      <PageHeader
+        eyebrow="Local configuration & telemetry status"
+        title="Settings"
+        purpose="Sensors, theme and system status."
+        nextLabel="Back to Start"
+        onNext={onBackToStart}
+      />
 
       <section className="tl-panel tl-stack">
         <h2 className="tl-h2">Theme preference</h2>
@@ -36,10 +50,13 @@ export function SettingsView({ overview, theme, onChangeTheme }: SettingsViewPro
       </section>
 
       <section className="tl-panel tl-stack">
-        <h2 className="tl-h2">API keys &amp; provider state</h2>
+        <div className="tl-between">
+          <h2 className="tl-h2">API keys, LLM &amp; system status</h2>
+          <TacticalButton onClick={onOpenSecurity}>View Security &amp; budget</TacticalButton>
+        </div>
         <div className="tl-row">
           <span className={`tl-badge ${overview?.llm_configured ? "tl-badge-green" : "tl-badge-teal"}`}>
-            LLM key: {overview?.llm_configured ? "configured" : "not set (deterministic fallback)"}
+            LLM provider: {llmStatus?.provider ?? overview?.llm_provider ?? "none"}
           </span>
           <span
             className={`tl-badge ${overview?.abuseipdb_configured ? "tl-badge-green" : "tl-badge-teal"}`}
@@ -47,10 +64,13 @@ export function SettingsView({ overview, theme, onChangeTheme }: SettingsViewPro
             AbuseIPDB key: {overview?.abuseipdb_configured ? "configured" : "not set"}
           </span>
           <span className="tl-badge">DB schema v{overview?.schema_version ?? 1}</span>
+          <span className="tl-badge">
+            Token guard: {overview?.token_protection_enabled ? "Enabled" : "Off (local demo)"}
+          </span>
         </div>
         <p className="tl-muted">
           Keys are read strictly from server environment variables and are never exposed to the
-          browser.
+          browser. Prototype: no user accounts, local or demo use only.
         </p>
       </section>
 
@@ -67,15 +87,6 @@ export function SettingsView({ overview, theme, onChangeTheme }: SettingsViewPro
         ) : (
           <p className="tl-muted">No sensor events ingested yet.</p>
         )}
-      </section>
-
-      <section className="tl-panel tl-stack">
-        <h2 className="tl-h2">Multi-tenant auth &amp; API key issuance (Phase P2)</h2>
-        <div className="tl-badge tl-badge-amber">Phase P2 disabled (local single-tenant mode)</div>
-        <p className="tl-muted">
-          Multi-tenant login, RBAC roles, and server-side API key management are scheduled in Phase
-          P2 and are currently disabled on this instance.
-        </p>
       </section>
     </div>
   );

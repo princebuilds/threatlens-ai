@@ -36,6 +36,8 @@ export function CampaignGraph({
 
     const elements: cytoscape.ElementDefinition[] = [];
     const added = new Set<string>();
+    const cappedSessions = incident.session_ids.slice(0, 150);
+    const cappedSet = new Set(cappedSessions);
 
     const addNode = (id: string, label: string, kind: string) => {
       if (added.has(id)) return;
@@ -43,13 +45,13 @@ export function CampaignGraph({
       elements.push({ data: { id, label, kind } });
     };
 
-    for (const sid of incident.session_ids) {
+    for (const sid of cappedSessions) {
       addNode(`sess:${sid}`, `Session ${sid}`, "session");
     }
 
     for (const ip of incident.source_ips) {
       addNode(`ip:${ip}`, ip, "ip");
-      for (const sid of incident.session_ids) {
+      for (const sid of cappedSessions) {
         elements.push({
           data: { id: `edge:ip:${ip}:${sid}`, source: `ip:${ip}`, target: `sess:${sid}` },
         });
@@ -61,6 +63,7 @@ export function CampaignGraph({
       const shortVal = ind.value.length > 14 ? `${ind.value.slice(0, 14)}…` : ind.value;
       addNode(indId, `${ind.kind}: ${shortVal}`, "indicator");
       for (const sid of ind.session_ids) {
+        if (!cappedSet.has(sid)) continue;
         elements.push({
           data: { id: `edge:ind:${indId}:${sid}`, source: indId, target: `sess:${sid}` },
         });
@@ -126,7 +129,17 @@ export function CampaignGraph({
       setSelected({ id: data.id, kind: data.kind, label: data.label });
     });
 
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            cy.resize();
+            cy.fit(undefined, 24);
+          })
+        : null;
+    ro?.observe(el);
+
     return () => {
+      ro?.disconnect();
       cy.destroy();
     };
   }, [incident, theme]);
@@ -137,6 +150,9 @@ export function CampaignGraph({
         <h3 className="tl-h3">Campaign correlation graph</h3>
         <span className="tl-mono-label">
           Green = session · Amber = strong indicator · Teal = source IP
+          {incident.session_ids.length > 150
+            ? ` · showing 150 of ${incident.session_ids.length} sessions`
+            : ""}
         </span>
       </div>
       <div

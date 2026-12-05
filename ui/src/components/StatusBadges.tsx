@@ -1,25 +1,76 @@
 import type { Incident } from "../types";
 
+function TooltipBadge({
+  className,
+  label,
+  technicalTerm,
+  explanation,
+}: {
+  className: string;
+  label: string;
+  technicalTerm: string;
+  explanation: string;
+}) {
+  const fullTooltip = `${technicalTerm}: ${explanation}`;
+  return (
+    <span className="tl-tooltip-host">
+      <span
+        className={`tl-badge ${className}`}
+        aria-label={`${label} (${technicalTerm}). ${explanation}`}
+      >
+        {label}
+      </span>
+      <span role="tooltip" className="tl-tooltip-bubble">
+        {fullTooltip}
+      </span>
+    </span>
+  );
+}
+
 export function ModeBadge({ incident }: { incident: Incident }) {
   const mode = incident.report?.mode;
   const hasFindings = (incident.report?.findings?.length ?? 0) > 0;
   const hasRules = incident.rule_hits.length > 0;
 
   if (!hasFindings || !hasRules) {
-    return <span className="tl-badge tl-badge-amber">Insufficient evidence</span>;
+    return (
+      <TooltipBadge
+        className="tl-badge-amber"
+        label="Not enough evidence"
+        technicalTerm="Insufficient evidence"
+        explanation="Fewer verified findings or rule hits exist than needed to build a full summary."
+      />
+    );
   }
   if (mode === "llm_validated") {
-    return <span className="tl-badge tl-badge-green">LLM-validated</span>;
+    return (
+      <TooltipBadge
+        className="tl-badge-green"
+        label="Validated AI summary"
+        technicalTerm="LLM-validated"
+        explanation="Narrative text passed JSON schema and evidence-citation allowlist checks."
+      />
+    );
   }
-  return <span className="tl-badge tl-badge-teal">Deterministic fallback</span>;
+  return (
+    <TooltipBadge
+      className="tl-badge-teal"
+      label="Rule-based summary, no AI"
+      technicalTerm="Deterministic fallback"
+      explanation="Written deterministically from rule hits without calling an external LLM."
+    />
+  );
 }
 
 export function InjectionBadge({ incident }: { incident: Incident }) {
   if (!incident.flags || incident.flags.length === 0) return null;
   return (
-    <span className="tl-badge tl-badge-red">
-      Injection flagged ({incident.flags.length})
-    </span>
+    <TooltipBadge
+      className="tl-badge-red"
+      label={`Hostile text found in logs (${incident.flags.length})`}
+      technicalTerm="Injection flagged"
+      explanation="Untrusted input matched prompt-injection or control-character patterns; risk and rules stayed deterministic."
+    />
   );
 }
 

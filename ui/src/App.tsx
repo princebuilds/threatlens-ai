@@ -6,21 +6,69 @@ import {
   getStoredApiToken,
   setStoredApiToken,
 } from "./api/client";
+import { EvaluationView } from "./components/EvaluationView";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
+import { GuideView } from "./components/GuideView";
 import { IncidentDetailView } from "./components/IncidentDetailView";
 import { IncidentListView } from "./components/IncidentListView";
 import { OverviewView } from "./components/OverviewView";
+import { SecurityView } from "./components/SecurityView";
 import { SettingsView } from "./components/SettingsView";
 import { TacticalButton } from "./components/TacticalButton";
 import type {
+  EvaluationResponse,
   EvidenceRecord,
+  GuideProgress,
   Incident,
+  InjectionReportResponse,
+  LlmStatusResponse,
   OverviewData,
   RejectionItem,
   ThemePreference,
   TimelineEvent,
   ViewName,
 } from "./types";
+
+const VISITED_KEY = "tl_has_visited";
+const PROGRESS_KEY = "tl_guide_progress";
+
+const EMPTY_PROGRESS: GuideProgress = {
+  dataLoaded: false,
+  openedIncident: false,
+  openedEvidence: false,
+  recordedDecision: false,
+  exportedStix: false,
+};
+
+function readInitialView(): ViewName {
+  try {
+    const visited = localStorage.getItem(VISITED_KEY);
+    if (!visited) {
+      localStorage.setItem(VISITED_KEY, "1");
+      return "guide";
+    }
+    return "overview";
+  } catch {
+    return "guide";
+  }
+}
+
+function readProgress(): GuideProgress {
+  try {
+    const raw = localStorage.getItem(PROGRESS_KEY);
+    if (!raw) return { ...EMPTY_PROGRESS };
+    const parsed = JSON.parse(raw) as Partial<GuideProgress>;
+    return {
+      dataLoaded: Boolean(parsed.dataLoaded),
+      openedIncident: Boolean(parsed.openedIncident),
+      openedEvidence: Boolean(parsed.openedEvidence),
+      recordedDecision: Boolean(parsed.recordedDecision),
+      exportedStix: Boolean(parsed.exportedStix),
+    };
+  } catch {
+    return { ...EMPTY_PROGRESS };
+  }
+}
 
 function readInitialTheme(): ThemePreference {
   try {
@@ -47,12 +95,22 @@ function formatError(err: unknown, fallback: string): string {
 }
 
 export function App() {
-  const [view, setView] = useState<ViewName>("overview");
+  const [view, setView] = useState<ViewName>(readInitialView);
   const [theme, setTheme] = useState<ThemePreference>(readInitialTheme);
+  const [progress, setProgress] = useState<GuideProgress>(readProgress);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [overview, setOverview] = useState<OverviewData | null>(null);
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [rejections, setRejections] = useState<RejectionItem[]>([]);
+  const [evaluationData, setEvaluationData] = useState<EvaluationResponse | null>(null);
+  const [evaluationError, setEvaluationError] = useState<string | null>(null);
+  const [llmStatus, setLlmStatus] = useState<LlmStatusResponse | null>(null);
+  const [injectionReport, setInjectionReport] = useState<InjectionReportResponse | null>(null);
+  const [securityError, setSecurityError] = useState<string | null>(null);
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
+  const [detailFocusTarget, setDetailFocusTarget] = useState<
+    "investigate" | "evidence" | "decision" | null
+  >(null);
   const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
   const [drawerEventId, setDrawerEventId] = useState<string | null>(null);
   const [drawerRecord, setDrawerRecord] = useState<EvidenceRecord | null>(null);
@@ -65,11 +123,55 @@ export function App() {
   const [tokenInput, setTokenInput] = useState("");
   const [hasSessionToken, setHasSessionToken] = useState(() => Boolean(getStoredApiToken()));
 
+  const updateProgress = useCallback((patch: Partial<GuideProgress>) => {
+    setProgress((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        localStorage.setItem(PROGRESS_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const resetProgress = useCallback(() => {
+    const clean = { ...EMPTY_PROGRESS };
+    setProgress(clean);
+    try {
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify(clean));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   const handleApiFailure = useCallback((err: unknown, fallback: string) => {
     if (err instanceof ApiError && err.status === 401) {
       setAuthRequired(true);
     }
     setErrorMsg(formatError(err, fallback));
+  }, []);
+
+  const refreshSecurityAndEval = useCallback(async () => {
+    try {
+      const [evRes, llmRes, injRes] = await Promise.all([
+        api.getEvaluation(),
+        api.getLlmStatus(),
+        api.getInjectionReport(),
+      ]);
+      setEvaluationData(evRes);
+      setEvaluationError(null);
+      setLlmStatus(llmRes);
+      setInjectionReport(injRes);
+      setSecurityError(null);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setAuthRequired(true);
+      }
+      const msg = formatError(err, "Failed to load evaluation or security telemetry");
+      setEvaluationError(msg);
+      setSecurityError(msg);
+    }
   }, []);
 
   const refreshAll = useCallback(async () => {
@@ -84,10 +186,13 @@ export function App() {
       setRejections(rejs);
       setAuthRequired(false);
       setErrorMsg(null);
+      await refreshSecurityAndEval();
     } catch (err) {
       handleApiFailure(err, "Failed to load data");
+    } finally {
+      setInitialLoading(false);
     }
-  }, [handleApiFailure]);
+  }, [handleApiFailure, refreshSecurityAndEval]);
 
   useEffect(() => {
     void refreshAll();
@@ -107,9 +212,12 @@ export function App() {
 
   useEffect(() => {
     const labelMap: Record<ViewName, string> = {
-      overview: "Overview",
-      incidents: "Incidents",
+      guide: "Guide",
+      overview: "Start",
+      incidents: "Incident queue",
       detail: selectedIncidentId ? `Incident ${selectedIncidentId}` : "Incident Detail",
+      evaluation: "Evaluation",
+      security: "Security",
       settings: "Settings",
     };
     document.title = `${labelMap[view]} | ThreatLens AI`;
@@ -141,22 +249,12 @@ export function App() {
     await refreshAll();
   };
 
-  const openIncident = async (incId: string) => {
-    setSelectedIncidentId(incId);
-    setView("detail");
-    try {
-      const tl = await api.getTimeline(incId);
-      setTimeline(tl.events);
-    } catch (err) {
-      handleApiFailure(err, "Failed to load timeline");
-    }
-  };
-
   const openEvidence = async (eventId: string) => {
     setDrawerEventId(eventId);
     setDrawerRecord(null);
     setDrawerError(null);
     setDrawerLoading(true);
+    updateProgress({ openedEvidence: true });
     try {
       const rec = await api.getEvent(eventId);
       setDrawerRecord(rec);
@@ -167,10 +265,44 @@ export function App() {
     }
   };
 
+  const openIncident = async (
+    incId: string,
+    target: "investigate" | "evidence" | "decision" = "investigate"
+  ) => {
+    setSelectedIncidentId(incId);
+    setDetailFocusTarget(target);
+    setView("detail");
+    updateProgress({ openedIncident: true });
+    try {
+      const tl = await api.getTimeline(incId);
+      setTimeline(tl.events);
+      if (target === "evidence") {
+        const inc = incidents.find((i) => i.id === incId);
+        const firstEid =
+          inc?.report.findings.flatMap((f) => f.evidence_ids)[0] ?? tl.events[0]?.event_id;
+        if (firstEid) {
+          void openEvidence(firstEid);
+        }
+      }
+    } catch (err) {
+      handleApiFailure(err, "Failed to load timeline");
+    }
+  };
+
+  const handleOpenTopIncident = (target: "investigate" | "evidence" | "decision") => {
+    const top = incidents[0];
+    if (!top) {
+      setView("incidents");
+      return;
+    }
+    void openIncident(top.id, target);
+  };
+
   const handleLoadSynthetic = async () => {
     setBusy(true);
     try {
       const res = await api.loadSyntheticDemo();
+      updateProgress({ dataLoaded: true });
       await refreshAll();
       setStatusMsg(
         `Loaded ${res.dataset_label} sample: ${res.new_events} new, ${res.duplicate_events} duplicate.`
@@ -186,6 +318,9 @@ export function App() {
     setBusy(true);
     try {
       const res = await api.ingestCowrie(rawText, sensorId);
+      if (res.new_events > 0) {
+        updateProgress({ dataLoaded: true });
+      }
       await refreshAll();
       setStatusMsg(
         `Ingest complete: ${res.new_events} new, ${res.duplicate_events} duplicate, ${res.malformed_lines} malformed, ${res.rejected_events} rejected.`
@@ -202,6 +337,7 @@ export function App() {
     setBusy(true);
     try {
       await api.submitReview(selectedIncidentId, decision, note);
+      updateProgress({ recordedDecision: true });
       await refreshAll();
       setStatusMsg(`Recorded analyst decision "${decision}" for ${selectedIncidentId}.`);
     } catch (err) {
@@ -216,6 +352,7 @@ export function App() {
     setBusy(true);
     try {
       const stix = await api.getStixText(selectedIncidentId);
+      updateProgress({ exportedStix: true });
       const blob = new Blob([stix], { type: "application/stix+json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -234,6 +371,21 @@ export function App() {
   };
 
   const selectedIncident = incidents.find((i) => i.id === selectedIncidentId) ?? null;
+  const dataMode = overview?.data_mode ?? "EMPTY";
+  const bannerLabel =
+    dataMode === "SYNTHETIC"
+      ? "SYNTHETIC DEMO"
+      : dataMode === "REAL"
+        ? "REAL DATA"
+        : dataMode === "MIXED"
+          ? "MIXED (SYNTHETIC + REAL)"
+          : "NO DATA YET";
+  const providerName = llmStatus?.provider ?? overview?.llm_provider ?? "none";
+  const budgetText = llmStatus
+    ? `${llmStatus.requests_used}/${llmStatus.daily_max_requests} req · ${llmStatus.fallback_count} fallback`
+    : overview?.llm_budget
+      ? `${overview.llm_budget.requests_used}/${overview.llm_budget.daily_max_requests} req`
+      : "fallback";
 
   return (
     <>
@@ -244,9 +396,11 @@ export function App() {
       <header className="tl-topbar">
         <div className="tl-brand-cluster">
           <span className="tl-brand-title">THREATLENS AI</span>
-          <span className="tl-mono-label">· {view.toUpperCase()}</span>
-          <span className="tl-badge tl-badge-teal">
-            {overview?.llm_configured ? "LLM mode" : "No LLM key"}
+          <span
+            className={`tl-badge ${errorMsg ? "tl-badge-red" : "tl-badge-green"}`}
+            aria-label="System status chip"
+          >
+            {errorMsg ? "API error" : "API ok"} · LLM: {providerName} · {budgetText}
           </span>
           {authRequired ? (
             <span className="tl-badge tl-badge-amber">Locked (Bearer token required)</span>
@@ -262,11 +416,30 @@ export function App() {
           >
             Theme: {theme}
           </TacticalButton>
-          <TacticalButton variant="primary" pixelTrail disabled={busy} onClick={handleLoadSynthetic}>
-            Load demo
-          </TacticalButton>
         </div>
       </header>
+
+      <div className="tl-context-banner" role="region" aria-label="Data mode and prototype notice">
+        <div className="tl-row">
+          <span
+            className={`tl-badge ${
+              dataMode === "SYNTHETIC"
+                ? "tl-badge-amber"
+                : dataMode === "REAL"
+                  ? "tl-badge-green"
+                  : dataMode === "MIXED"
+                    ? "tl-badge-red"
+                    : "tl-badge-teal"
+            }`}
+          >
+            {bannerLabel}
+          </span>
+          <span className="tl-mono-label">
+            Last ingest: {overview?.last_ingest_at ?? "none yet"}
+          </span>
+        </div>
+        <span className="tl-mono-label">Prototype. No user accounts. Local or demo use only.</span>
+      </div>
 
       <div className="tl-shell">
         <main id="main-content" className="tl-main" tabIndex={-1}>
@@ -280,8 +453,14 @@ export function App() {
           </div>
 
           {errorMsg ? (
-            <div role="alert" className="tl-panel tl-badge-red">
-              {errorMsg}
+            <div role="alert" className="tl-panel tl-between tl-error-banner">
+              <div className="tl-stack" style={{ gap: "4px" }}>
+                <strong className="tl-mono-label" style={{ color: "var(--status-red)" }}>
+                  Request could not complete
+                </strong>
+                <span>{errorMsg}</span>
+              </div>
+              <TacticalButton onClick={() => void refreshAll()}>Retry</TacticalButton>
             </div>
           ) : null}
 
@@ -317,19 +496,40 @@ export function App() {
             </section>
           ) : null}
 
+          {!authRequired && view === "guide" ? (
+            <GuideView
+              progress={progress}
+              hasIncidents={incidents.length > 0}
+              onResetProgress={resetProgress}
+              onGoStart={() => setView("overview")}
+              onGoQueue={() => setView("incidents")}
+              onOpenTopIncident={handleOpenTopIncident}
+              onOpenEvaluation={() => setView("evaluation")}
+            />
+          ) : null}
+
           {!authRequired && view === "overview" ? (
             <OverviewView
               overview={overview}
               rejections={rejections}
+              loading={initialLoading}
               onLoadSynthetic={handleLoadSynthetic}
               onIngestRaw={handleIngestRaw}
               onOpenIncidents={() => setView("incidents")}
+              onOpenGuide={() => setView("guide")}
               busy={busy}
             />
           ) : null}
 
           {!authRequired && view === "incidents" ? (
-            <IncidentListView incidents={incidents} onSelectIncident={(id) => void openIncident(id)} />
+            <IncidentListView
+              incidents={incidents}
+              loading={initialLoading}
+              busy={busy}
+              onSelectIncident={(id) => void openIncident(id, "investigate")}
+              onLoadSynthetic={handleLoadSynthetic}
+              onOpenGuide={() => setView("guide")}
+            />
           ) : null}
 
           {!authRequired && view === "detail" && selectedIncident ? (
@@ -337,6 +537,7 @@ export function App() {
               incident={selectedIncident}
               timeline={timeline}
               theme={theme}
+              focusTarget={detailFocusTarget}
               onBack={() => setView("incidents")}
               onInspectEvent={(eid) => void openEvidence(eid)}
               onSubmitDecision={handleDecision}
@@ -345,8 +546,36 @@ export function App() {
             />
           ) : null}
 
+          {!authRequired && view === "evaluation" ? (
+            <EvaluationView
+              data={evaluationData}
+              loading={initialLoading}
+              error={evaluationError}
+              onRetry={() => void refreshSecurityAndEval()}
+              onOpenSecurity={() => setView("security")}
+            />
+          ) : null}
+
+          {!authRequired && view === "security" ? (
+            <SecurityView
+              llmStatus={llmStatus}
+              injectionReport={injectionReport}
+              loading={initialLoading}
+              error={securityError}
+              onRetry={() => void refreshSecurityAndEval()}
+              onOpenEvaluation={() => setView("evaluation")}
+            />
+          ) : null}
+
           {!authRequired && view === "settings" ? (
-            <SettingsView overview={overview} theme={theme} onChangeTheme={changeTheme} />
+            <SettingsView
+              overview={overview}
+              llmStatus={llmStatus}
+              theme={theme}
+              onChangeTheme={changeTheme}
+              onBackToStart={() => setView("overview")}
+              onOpenSecurity={() => setView("security")}
+            />
           ) : null}
         </main>
 
@@ -354,29 +583,50 @@ export function App() {
           <button
             type="button"
             className="tl-rail-btn"
-            aria-label="Overview"
+            aria-current={view === "guide" ? "page" : undefined}
+            onClick={() => setView("guide")}
+          >
+            Guide
+          </button>
+          <button
+            type="button"
+            className="tl-rail-btn"
             aria-current={view === "overview" ? "page" : undefined}
             onClick={() => setView("overview")}
           >
-            OV
+            Start
           </button>
           <button
             type="button"
             className="tl-rail-btn"
-            aria-label="Incidents"
             aria-current={view === "incidents" || view === "detail" ? "page" : undefined}
             onClick={() => setView("incidents")}
           >
-            IN
+            Incident queue
           </button>
           <button
             type="button"
             className="tl-rail-btn"
-            aria-label="Settings"
+            aria-current={view === "evaluation" ? "page" : undefined}
+            onClick={() => setView("evaluation")}
+          >
+            Evaluation
+          </button>
+          <button
+            type="button"
+            className="tl-rail-btn"
+            aria-current={view === "security" ? "page" : undefined}
+            onClick={() => setView("security")}
+          >
+            Security
+          </button>
+          <button
+            type="button"
+            className="tl-rail-btn"
             aria-current={view === "settings" ? "page" : undefined}
             onClick={() => setView("settings")}
           >
-            CFG
+            Settings
           </button>
         </nav>
       </div>

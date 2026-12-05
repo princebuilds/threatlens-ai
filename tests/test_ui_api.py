@@ -66,3 +66,39 @@ def test_security_headers_csp_and_locked_cors(tmp_path: Path, monkeypatch) -> No
 
     blocked = client.get("/overview", headers={"Origin": "https://evil.example"})
     assert blocked.headers.get("access-control-allow-origin") is None
+
+
+def test_overview_data_mode_and_review_history_persistence(tmp_path: Path, monkeypatch) -> None:
+    client = _client(tmp_path, monkeypatch)
+
+    ov0 = client.get("/overview").json()
+    assert ov0["data_mode"] == "EMPTY"
+    assert ov0["last_ingest_at"] is None
+    assert ov0["llm_provider"] == "none"
+
+    client.post("/demo/load-synthetic")
+    ov1 = client.get("/overview").json()
+    assert ov1["data_mode"] == "SYNTHETIC"
+    assert ov1["last_ingest_at"] is not None
+
+    incs = client.get("/incidents").json()
+    inc_id = incs[0]["id"]
+    assert incs[0]["review_history"] == []
+
+    r1 = client.post(
+        f"/incidents/{inc_id}/review", json={"decision": "monitor", "note": "First check"}
+    )
+    assert r1.status_code == 200
+    r2 = client.post(
+        f"/incidents/{inc_id}/review", json={"decision": "escalate", "note": "Confirmed payload"}
+    )
+    assert r2.status_code == 200
+
+    inc_after = client.get(f"/incidents/{inc_id}").json()
+    assert inc_after["review"] == "escalate"
+    hist = inc_after["review_history"]
+    assert len(hist) == 2
+    assert hist[0]["decision"] == "escalate"
+    assert hist[0]["note"] == "Confirmed payload"
+    assert hist[0]["ts"]
+    assert hist[1]["decision"] == "monitor"

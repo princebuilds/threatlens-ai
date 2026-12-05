@@ -19,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .db import get_schema_version, init_db
 from .enrich import AbuseIPDB
@@ -141,8 +142,8 @@ async def _security_and_auth(request: Request, call_next):
     return response
 
 
-@app.exception_handler(HTTPException)
-async def _http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+@app.exception_handler(StarletteHTTPException)
+async def _http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
     req_id = _request_id_for(request)
     headers = dict(exc.headers or {})
     headers["X-Request-ID"] = req_id
@@ -195,8 +196,30 @@ def _incidents():
         rev = {
             r[0]: r[1] for r in _db.execute("SELECT incident_id, decision FROM reviews").fetchall()
         }
+        hist_rows = _db.execute(
+            "SELECT incident_id, decision, note, ts FROM review_history ORDER BY id DESC"
+        ).fetchall()
         evs = _events()
-    return run_pipeline(evs, enricher, llm, rev, llm_guard=llm_guard)
+    history_map: dict[str, list[dict[str, str]]] = {}
+    for inc_id, dec, note, ts in hist_rows:
+        history_map.setdefault(inc_id, []).append({"decision": dec, "note": note, "ts": ts})
+    items = run_pipeline(evs, enricher, llm, rev, llm_guard=llm_guard)
+    for item in items:
+        item["review_history"] = history_map.get(item["id"], [])
+    return items
+
+
+def _record_data_mode(source_mode: str, ts_iso: str) -> None:
+    row = _db.execute("SELECT value FROM app_meta WHERE key='data_mode'").fetchone()
+    current = row[0] if row else "EMPTY"
+    if current in ("EMPTY", source_mode):
+        next_mode = source_mode
+    else:
+        next_mode = "MIXED"
+    _db.execute("INSERT OR REPLACE INTO app_meta(key, value) VALUES('data_mode', ?)", (next_mode,))
+    _db.execute(
+        "INSERT OR REPLACE INTO app_meta(key, value) VALUES('last_ingest_at', ?)", (ts_iso,)
+    )
 
 
 def _record_rejection(sensor_id: str, reason: str, raw_ref: Optional[str], preview: str) -> None:
@@ -412,6 +435,8 @@ async def ingest(request: Request, sensor_id: str = "sensor-01"):
                     new_events += 1
                 else:
                     duplicate_events += 1
+            if new_events > 0 or accepted:
+                _record_data_mode("REAL", now_utc.isoformat())
             _db.commit()
         except Exception:
             _db.rollback()
@@ -469,6 +494,7 @@ def load_synthetic_demo(sensor_id: str = "sensor-01"):
                 new_events += 1
             else:
                 duplicate_events += 1
+        _record_data_mode("SYNTHETIC", now_utc.isoformat())
         _db.commit()
     return {
         "dataset_label": "SYNTHETIC",
@@ -484,8 +510,12 @@ def overview():
     with _db_lock:
         rej_count = _db.execute("SELECT COUNT(*) FROM ingest_rejections").fetchone()[0]
         schema_ver = get_schema_version(_db)
+        meta = dict(_db.execute("SELECT key, value FROM app_meta").fetchall())
     sensors = sorted({e.sensor_id for e in evs})
     sessions = {e.session_id for e in evs}
+    provider, key_configured, model = get_provider_config_from_env()
+    budget = llm_guard.status(provider=provider, key_configured=key_configured, model=model)
+    data_mode = meta.get("data_mode", "EMPTY") if len(evs) > 0 else "EMPTY"
     return {
         "events_count": len(evs),
         "sessions_count": len(sessions),
@@ -493,7 +523,16 @@ def overview():
         "rejections_count": int(rej_count),
         "sensor_ids": sensors,
         "schema_version": schema_ver,
+        "data_mode": data_mode,
+        "last_ingest_at": meta.get("last_ingest_at") if len(evs) > 0 else None,
         "llm_configured": llm is not None,
+        "llm_provider": provider,
+        "llm_budget": {
+            "requests_used": budget["requests_used"],
+            "requests_remaining": budget["requests_remaining"],
+            "daily_max_requests": budget["daily_max_requests"],
+            "fallback_count": budget["fallback_count"],
+        },
         "llm_mode_default": "llm_validated" if llm is not None else "deterministic_fallback",
         "abuseipdb_configured": bool(enricher.key),
         "p2_auth_enabled": False,
@@ -584,13 +623,18 @@ class Review(BaseModel):
 @app.post("/incidents/{inc_id}/review")
 def review(inc_id: str, r: Review):
     incident(inc_id)
+    now_iso = datetime.now(timezone.utc).isoformat()
     with _db_lock:
         _db.execute(
-            "INSERT OR REPLACE INTO reviews(incident_id, decision, note) VALUES(?,?,?)",
-            (inc_id, r.decision, r.note),
+            "INSERT OR REPLACE INTO reviews(incident_id, decision, note, ts) VALUES(?,?,?,?)",
+            (inc_id, r.decision, r.note, now_iso),
+        )
+        _db.execute(
+            "INSERT INTO review_history(incident_id, decision, note, ts) VALUES(?,?,?,?)",
+            (inc_id, r.decision, r.note, now_iso),
         )
         _db.commit()
-    return {"ok": True}
+    return {"ok": True, "ts": now_iso}
 
 
 @app.get("/events/{event_id}")  # evidence drawer: normalized + untouched raw line
